@@ -1,16 +1,6 @@
 # Technology Stack
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![Polars](https://img.shields.io/badge/Polars-streaming%20ETL-CD792C?logo=polars&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-SQL%20sandbox-FFF000?logo=duckdb&logoColor=black)
-![LangGraph](https://img.shields.io/badge/LangGraph-agent%20graph-1C3C3C?logo=langchain&logoColor=white)
-![Claude](https://img.shields.io/badge/Claude-Solver-D97757?logo=anthropic&logoColor=white)
-![DeepSeek](https://img.shields.io/badge/DeepSeek-Critic-4D6BFE)
-![FastAPI](https://img.shields.io/badge/FastAPI-gateway-009688?logo=fastapi&logoColor=white)
-![Textual](https://img.shields.io/badge/Textual-TUI-5A5AFF?logo=textualize&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-schemas-E92063?logo=pydantic&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-container-2496ED?logo=docker&logoColor=white)
-![pytest](https://img.shields.io/badge/tests-361%20passing-brightgreen?logo=pytest&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![Polars](https://img.shields.io/badge/Polars-streaming%20ETL-CD792C?logo=polars&logoColor=white) ![DuckDB](https://img.shields.io/badge/DuckDB-SQL%20sandbox-FFF000?logo=duckdb&logoColor=black) ![LangGraph](https://img.shields.io/badge/LangGraph-agent%20graph-1C3C3C?logo=langchain&logoColor=white) ![Claude](https://img.shields.io/badge/Claude-Solver-D97757?logo=anthropic&logoColor=white) ![DeepSeek](https://img.shields.io/badge/DeepSeek-Critic-4D6BFE) ![FastAPI](https://img.shields.io/badge/FastAPI-gateway-009688?logo=fastapi&logoColor=white) ![Textual](https://img.shields.io/badge/Textual-TUI-5A5AFF?logo=textualize&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-schemas-E92063?logo=pydantic&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-container-2496ED?logo=docker&logoColor=white) ![pytest](https://img.shields.io/badge/tests-361%20passing-brightgreen?logo=pytest&logoColor=white)
 
 | Technology | Role in FARO | Where |
 |---|---|---|

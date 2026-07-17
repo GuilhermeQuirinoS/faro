@@ -45,3 +45,6 @@ docs/_build/
 # Generated report exports
 reports/out/
 reports/*.md
+
+# Distributable archives (build artifacts)
+*.zip
