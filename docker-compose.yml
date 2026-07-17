@@ -1,0 +1,29 @@
+# FARO — one-command run of the API gateway + deterministic engine + agent.
+#
+#   docker compose up --build
+#
+# Then point the TUI at it from your host (the TUI is an interactive terminal
+# client, so it runs on the host, not in the container):
+#
+#   FARO_API_URL=http://localhost:8000 python -m faro.tui.app
+#
+# Requires a .env file with the API keys (copy .env.example → .env and fill in
+# ANTHROPIC_API_KEY, DEEPSEEK_API_KEY, and the enrichment keys incl. ALIENVAULT_KEY).
+
+services:
+  faro-api:
+    build: .
+    image: faro
+    container_name: faro-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Pick datasets via the API/TUI instead of auto-processing one on boot.
+      FARO_NO_BOOTSTRAP: "1"
+    volumes:
+      - ./data:/app/data          # raw datasets (place CSVs in data/raw)
+      - ./evidence:/app/evidence  # deterministic + agent artifacts (persisted)
+      - ./reports:/app/reports    # generated reports (persisted)
+    restart: unless-stopped

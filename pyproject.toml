@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "faro"
+version = "0.1.0"
+description = "Forensic Analysis & Reproducible Observatory — multi-attack DFIR platform"
+readme = { text = "FARO: forensic platform for web-log investigation. Built for the Mercado Livre IDOR case.", content-type = "text/plain" }
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "FARO Team" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "polars",
+    "duckdb",
+    "pydantic>=2",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "textual",
+    "langgraph",
+    "langchain",
+    "langchain-anthropic",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+docs = [
+    "sphinx>=7",
+    "furo",
+    "myst-parser",
+    "sphinxcontrib-mermaid",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = { find = { where = ["src"], include = ["faro", "faro.*"] } }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

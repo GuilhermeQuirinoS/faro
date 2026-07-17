@@ -1,0 +1,11 @@
+polars
+duckdb
+pydantic>=2
+fastapi
+uvicorn
+httpx
+textual
+langgraph
+langchain
+langchain-anthropic
+python-dotenv

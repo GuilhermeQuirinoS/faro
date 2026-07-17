@@ -1,0 +1,47 @@
+# Secrets
+.env
+
+# Raw data (too large / sensitive)
+data/raw/**/*
+!data/raw/.gitkeep
+
+# Evidence output (generated)
+evidence/aggregates/*
+!evidence/aggregates/.gitkeep
+evidence/evidence_packs/*
+!evidence/evidence_packs/.gitkeep
+evidence/enrichment/*
+!evidence/enrichment/.gitkeep
+evidence/agent_runs/*
+!evidence/agent_runs/.gitkeep
+evidence/cases/
+evidence/registry.json
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing
+.pytest_cache/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# Sphinx build output
+docs/_build/
+
+# Generated report exports
+reports/out/
+reports/*.md
