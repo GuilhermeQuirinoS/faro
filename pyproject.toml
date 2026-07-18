@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "faro"
 version = "0.1.0"
 description = "Forensic Analysis & Reproducible Observatory — multi-attack DFIR platform"
-readme = { text = "FARO: forensic platform for web-log investigation. Built for the Mercado Livre IDOR case.", content-type = "text/plain" }
+readme = { text = "FARO: forensic platform for web-log investigation. Multi-attack DFIR with unsupervised detection and GenAI agent.", content-type = "text/plain" }
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [

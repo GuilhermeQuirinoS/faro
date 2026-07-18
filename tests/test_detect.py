@@ -14,6 +14,7 @@ import pytest
 
 from faro.forensics.detect import (
     SUCCESS_CODES,
+    TOOL_UA_PATTERN,
     TOOL_USER_AGENTS,
     blast_radius,
     derive_suspicious_tokens,
@@ -211,3 +212,58 @@ class TestValidation:
             "tokens_match", "discovered_clusters", "n_clusters",
         }
         assert rep["n_clusters"] == 2
+
+
+# ---------------------------------------------------------------------------
+# Generalization: detection must NOT depend on the exact 4-item UA list.
+# An attacker using a tool OUTSIDE the known list is still discovered — this
+# is what kills the "the code is tuned to the specific dataset" concern.
+# ---------------------------------------------------------------------------
+
+class TestUAGeneralization:
+    def test_regex_matches_unlisted_tools_not_browsers(self) -> None:
+        # Tools OUTSIDE the exact TOOL_USER_AGENTS list must still be recognised.
+        for ua in ["crawler4j", "Scrapy/2.9", "wget", "PostmanRuntime/7.25.0",
+                   "curl/7.68.0", "python-requests/2.28.1", "Go-http-client/1.1",
+                   "sqlmap/1.6", "Nikto/2.1.6", "okhttp/4.9", "masscan/1.3"]:
+            assert TOOL_UA_PATTERN.search(ua), f"should match tool UA: {ua}"
+        assert "curl/7.68.0" not in TOOL_USER_AGENTS  # proves curl is unlisted
+        # Real browsers must NOT be flagged as tools (no false positives).
+        for ua in ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+                   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148",
+                   "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0"]:
+            assert not TOOL_UA_PATTERN.search(ua), f"should NOT match browser: {ua}"
+
+    def test_unlisted_tool_attacker_is_discovered(self) -> None:
+        import faro.forensics.detect as d
+
+        rows: list[dict] = []
+
+        def add(ip, ua, token, day, hour, invoice):
+            rows.append({
+                "source_ip": ip, "http_user_agent": ua, "authtoken": token,
+                "date": day, "hour": hour, "http_staus": "200", "invoice_id": invoice,
+                "ts": _dt.datetime(2025, 10, day, hour, 0), "http_host": "x",
+                "http_uri": "/invoices/search", "http_method": "GET", "http_referer": "",
+            })
+
+        # Benign browser noise
+        for ip in ["10.0.5.1", "10.0.5.2", "10.0.5.3"]:
+            for day in (1, 2):
+                for h in (8, 12, 18):
+                    add(ip, "Mozilla/5.0", "ATUSER-ID-normaluser", day, h, f"INV-{ip}-{day}-{h}")
+
+        # Attacker: curl (NOT in TOOL_USER_AGENTS), one stolen token, >= 50 requests
+        for k in range(60):
+            add("5.5.5.5", "curl/7.68.0", "ATUSER-ID-thief", 1 + k % 20, k % 24, f"INV-CURL-{k}")
+
+        d.COMPROMISED_TOKENS.clear()
+        labeled = label_clusters(ip_features(pl.DataFrame(rows).lazy()))
+
+        # The curl attacker is discovered even though curl is not in the known list.
+        assert labeled.filter(pl.col("source_ip") == "5.5.5.5")["cluster"][0] is not None
+        # Its stolen token was DERIVED from the tool-UA ratio (not hard-coded).
+        assert "ATUSER-ID-thief" in d.COMPROMISED_TOKENS
+        # Browser noise stays unlabeled (no false positives).
+        for ip in ["10.0.5.1", "10.0.5.2", "10.0.5.3"]:
+            assert labeled.filter(pl.col("source_ip") == ip)["cluster"][0] is None

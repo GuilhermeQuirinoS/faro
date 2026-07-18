@@ -1,34 +1,118 @@
-# FARO Agent Graph — Solver-Critic Loop
+# FARO — Agent State Machine & Tools (Solver–Critic)
+
+> Canonical version with full state fields table and tool details: `docs/agent.md` (Sphinx).
+> This is the standalone reference for the deliverables package.
+
+## State machine (nodes, edges, LLM roles)
 
 ```mermaid
-graph TD
-    START([Start]) --> TRIAGE
+stateDiagram-v2
+    direction LR
 
-    subgraph "State"
-        Q[question]
-        PB[playbook_text]
-        EV[evidence_summary]
-        DR[draft]
-        CR[critique]
-        IT[iterations]
+    [*] --> triage
+    triage --> solver
+    solver --> critic
+    critic --> solver : revisions_required
+    critic --> compose : approved
+    compose --> [*]
+
+    note right of triage
+        <b>triage</b>
+        loads playbook.md
+        collects evidence summary
+        tools: get_case_summary
+        get_timeline · get_top_ips
+    end note
+
+    note right of solver
+        <b>solver</b>
+        LLM: Claude · claude-sonnet-5
+        Anthropic API via httpx
+        ReAct: bind_tools → invoke
+        max 8192 output tokens
+    end note
+
+    note left of critic
+        <b>critic</b>
+        LLM: DeepSeek · deepseek-chat
+        OpenAI-compatible API via httpx
+        reviews for: missing evidence
+        fallacies · unsourced claims
+        max 4096 output tokens
+    end note
+
+    note left of compose
+        <b>compose</b>
+        consolidates best parsed draft
+        outputs: answer · methodology
+        analysis · findings · hypotheses
+        gaps · next_steps · timeline
+    end note
+```
+
+## Solver tools (8 read-only data accessors)
+
+```mermaid
+graph LR
+    subgraph TOOLS["8 Agent Tools"]
+        T1["<b>get_case_summary</b><br/>case_summary.json"]
+        T2["<b>get_top_ips</b><br/>ip_profiles.json"]
+        T3["<b>get_ip_profile</b><br/>ip_profiles.json"]
+        T4["<b>get_status_by_ip</b><br/>DuckDB · status_by_ip.parquet"]
+        T5["<b>get_ip_enrichment</b><br/>enrichment/{ip}.json"]
+        T6["<b>get_cluster_summary</b><br/>clusters.json"]
+        T7["<b>get_timeline</b><br/>timeline_events.json"]
+        T8["<b>query_aggregate_sql</b><br/>DuckDB · SELECT-only"]
     end
 
-    TRIAGE[Triage Node<br/>Load playbook from playbooks/*.md<br/>Collect evidence via tools<br/>3 tool calls: case_summary, timeline, top_ips] --> SOLVER
+    subgraph DATA["Data Sources"]
+        D1["evidence_packs/"]
+        D2["evidence/enrichment/"]
+        D3["evidence/aggregates/"]
+    end
 
-    SOLVER[Solver Node<br/>Claude with 8 tools<br/>ReAct loop: question + playbook + evidence<br/>Produces draft findings JSON<br/>Cites source artefacts] --> CRITIC
+    T1 & T2 & T3 & T6 & T7 --> D1
+    T4 & T8 --> D3
+    T5 --> D2
+```
 
-    CRITIC[Critic Node<br/>DeepSeek reviewer<br/>Checks: evidence anchors,<br/>numerical accuracy, logic,<br/>completeness, gaps] --> REFINE
+## Investigation lifecycle (sequence)
 
-    REFINE{Refine?}
+```mermaid
+sequenceDiagram
+    actor User
+    participant TUI as TUI / CLI
+    participant API as FastAPI Gateway
+    participant Graph as LangGraph StateGraph
+    participant Solver as Claude API
+    participant Critic as DeepSeek API
+    participant Tools as 8 Read-Only Tools
+    participant Disk as evidence/
 
-    REFINE -->|Revisions required<br/>AND iterations < MAX| SOLVER
-    REFINE -->|Approved<br/>OR iterations >= MAX| COMPOSE
+    User->>TUI: select playbook + Run
+    TUI->>API: POST /investigate
+    API->>Graph: run_investigation()
 
-    COMPOSE[Compose Node<br/>Extract findings.json<br/>Generate hypotheses.md<br/>Generate timeline.md with Mermaid gantt] --> ENDN([End])
+    Graph->>Graph: triage — load playbook
+    Graph->>Tools: get_case_summary()
+    Tools->>Disk: read case_summary.json
+    Disk-->>Tools: {dataset, blast_radius}
+    Tools-->>Graph: evidence summary
 
-    style TRIAGE fill:#e1f5fe
-    style SOLVER fill:#c8e6c9
-    style CRITIC fill:#fff9c4
-    style REFINE fill:#ffe0b2
-    style COMPOSE fill:#d1c4e9
+    loop max 2 iterations
+        Graph->>Solver: prompt + evidence
+        Solver->>Tools: ReAct tool calls
+        Tools->>Disk: read evidence packs
+        Disk-->>Tools: deterministic data
+        Tools-->>Solver: results with source
+        Solver-->>Graph: draft JSON
+        Graph->>Critic: draft for review
+        Critic-->>Graph: approved / revisions_required
+    end
+
+    Graph->>Graph: compose best draft
+    Graph->>Disk: persist summary.json + trace
+    Graph-->>API: {findings, hypotheses, timeline}
+    API-->>TUI: investigation complete
+    TUI-->>User: findings rendered
 ```

@@ -5,7 +5,7 @@ paginate: true
 size: 16:9
 ---
 
-# Mercado Livre — IDOR Investigation
+# E-Commerce Platform — IDOR Investigation
 
 ## Billing Endpoint Exploitation (Oct–Dec 2025)
 

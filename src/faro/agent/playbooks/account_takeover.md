@@ -73,3 +73,14 @@
 3. Recommended remediation (forced password reset, session invalidation, MFA
    enforcement).
 4. Evidence map and gaps statement.
+
+---
+
+## 6. References (methodology grounding)
+
+Grounded in published DFIR / application-security standards (full mapping in `docs/methodology.md`):
+
+- **MITRE ATT&CK** — T1078 Valid Accounts <https://attack.mitre.org/techniques/T1078/> · T1110 Brute Force <https://attack.mitre.org/techniques/T1110/> · T1110.004 Credential Stuffing <https://attack.mitre.org/techniques/T1110/004/>
+- **OWASP Automated Threats (OAT)** — OAT-008 Credential Stuffing · OAT-007 Credential Cracking — <https://owasp.org/www-project-automated-threats-to-web-applications/>
+- **OWASP Top 10 (2021) — A07:2021 Identification and Authentication Failures** — <https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/>
+- **NIST SP 800-63B** (authentication / session management) <https://pages.nist.gov/800-63-3/sp800-63b.html> · **NIST SP 800-61 Rev.2** <https://csrc.nist.gov/pubs/sp/800/61/r2/final>

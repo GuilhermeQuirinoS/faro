@@ -29,7 +29,7 @@ def _make_csv(path: Path, rows: list[dict[str, str]]) -> None:
     defaults = {
         "timestamp": "2025-01-12T00:16",
         "http_staus": "200",
-        "http_host": "mercadolibre.com",
+        "http_host": "example.com",
         "http_uri": "/invoices/search",
         "http_method": "GET",
         "http_referer": "",
@@ -53,7 +53,7 @@ class TestExtractUriFields:
         """Golden test: the canonical IDOR URI from the acceptance criteria."""
         uri = (
             "/invoices/search?invoice_id=229933235"
-            "&site_id=MeliMX&authtoken=ATUSER-ID-jaxsonbuyer"
+            "&site_id=SiteMX&authtoken=ATUSER-ID-jaxsonbuyer"
         )
         with tempfile.TemporaryDirectory() as tmp:
             csv = Path(tmp) / "test.csv"
@@ -64,12 +64,12 @@ class TestExtractUriFields:
 
             assert df["endpoint"][0] == "/invoices/search"
             assert df["invoice_id"][0] == "229933235"
-            assert df["site_id"][0] == "MeliMX"
+            assert df["site_id"][0] == "SiteMX"
             assert df["authtoken"][0] == "ATUSER-ID-jaxsonbuyer"
 
     def test_missing_authtoken_returns_null(self) -> None:
         """URI without authtoken param → authtoken must be null."""
-        uri = "/invoices/search?invoice_id=118825298&site_id=MeliAR"
+        uri = "/invoices/search?invoice_id=118825298&site_id=SiteAR"
         with tempfile.TemporaryDirectory() as tmp:
             csv = Path(tmp) / "test.csv"
             _make_csv(csv, [{"http_uri": uri}])
@@ -78,7 +78,7 @@ class TestExtractUriFields:
             df = extract_uri_fields(lf).collect()
 
             assert df["invoice_id"][0] == "118825298"
-            assert df["site_id"][0] == "MeliAR"
+            assert df["site_id"][0] == "SiteAR"
             assert df["authtoken"][0] is None
 
     def test_no_query_string(self) -> None:
@@ -99,7 +99,7 @@ class TestExtractUriFields:
     def test_params_in_different_order(self) -> None:
         """Query params may appear in any order."""
         uri = (
-            "/invoices/search?authtoken=TOK1&site_id=MeliBR"
+            "/invoices/search?authtoken=TOK1&site_id=SiteBR"
             "&invoice_id=9999"
         )
         with tempfile.TemporaryDirectory() as tmp:
@@ -110,12 +110,12 @@ class TestExtractUriFields:
             df = extract_uri_fields(lf).collect()
 
             assert df["invoice_id"][0] == "9999"
-            assert df["site_id"][0] == "MeliBR"
+            assert df["site_id"][0] == "SiteBR"
             assert df["authtoken"][0] == "TOK1"
 
     def test_only_some_params(self) -> None:
         """URI with only site_id — others null."""
-        uri = "/invoices/search?site_id=MeliCO"
+        uri = "/invoices/search?site_id=SiteCO"
         with tempfile.TemporaryDirectory() as tmp:
             csv = Path(tmp) / "test.csv"
             _make_csv(csv, [{"http_uri": uri}])
@@ -123,7 +123,7 @@ class TestExtractUriFields:
             lf = scan_raw(csv)
             df = extract_uri_fields(lf).collect()
 
-            assert df["site_id"][0] == "MeliCO"
+            assert df["site_id"][0] == "SiteCO"
             assert df["invoice_id"][0] is None
             assert df["authtoken"][0] is None
 
@@ -220,12 +220,12 @@ class TestNormalizeReferer:
     def test_valid_referer_unchanged(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             csv = Path(tmp) / "test.csv"
-            _make_csv(csv, [{"http_referer": "https://mercadolibre.com/billing"}])
+            _make_csv(csv, [{"http_referer": "https://example.com/billing"}])
 
             lf = scan_raw(csv)
             df = normalize_referer(lf).collect()
 
-            assert df["referer"][0] == "https://mercadolibre.com/billing"
+            assert df["referer"][0] == "https://example.com/billing"
 
     def test_already_null_stays_null(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -244,7 +244,7 @@ class TestNormalizeReferer:
                 "http_referer": [
                     "google.com",
                     "",                              # explicit empty string
-                    "https://mercadolibre.com/billing",
+                    "https://example.com/billing",
                 ],
             })
             df = normalize_referer(df_in.lazy()).collect()
@@ -252,7 +252,7 @@ class TestNormalizeReferer:
             assert df["referer"].to_list() == [
                 "google.com",
                 None,
-                "https://mercadolibre.com/billing",
+                "https://example.com/billing",
             ]
 
     def test_custom_column_name(self) -> None:
@@ -371,7 +371,7 @@ class TestPipelineComposition:
     def test_all_four_functions_compose(self) -> None:
         uri = (
             "/invoices/search?invoice_id=42"
-            "&site_id=MeliBR&authtoken=TOK"
+            "&site_id=SiteBR&authtoken=TOK"
         )
         with tempfile.TemporaryDirectory() as tmp:
             csv = Path(tmp) / "test.csv"
@@ -390,7 +390,7 @@ class TestPipelineComposition:
 
             assert df["endpoint"][0] == "/invoices/search"
             assert df["invoice_id"][0] == "42"
-            assert df["site_id"][0] == "MeliBR"
+            assert df["site_id"][0] == "SiteBR"
             assert df["authtoken"][0] == "TOK"
             assert df["referer"][0] is None
             assert df["ua_mojibake"][0] is True

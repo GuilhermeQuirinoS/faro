@@ -23,8 +23,8 @@ arquivo) e um "Critério de aceitação". Sua função: implementar EXATAMENTE o
 mais, nada a menos — e parar. Não crie arquivos de outras tasks. Não refatore código fora do escopo.
 
 ## O que é o FARO
-Uma investigação forense reprodutível sobre ~1.18 GB de logs web do endpoint de faturamento do Mercado
-Livre, que tinha uma vulnerabilidade IDOR (GET /invoices/search?invoice_id&site_id&authtoken) expondo PII.
+Uma investigação forense reprodutível sobre ~1.18 GB de logs web de um endpoint de faturamento
+com uma vulnerabilidade IDOR (GET /invoices/search?invoice_id&site_id&authtoken) expondo PII.
 O objetivo é determinar SE houve exploração e QUAL foi o alcance, de forma admissível (rastreável a código).
 O FARO nasce para IDOR mas é desenhado como ferramenta multi-ataque reutilizável.
 
@@ -48,7 +48,7 @@ Arquivo: `data/raw/three_months_2025.csv` (~1.18 GB, 4.478.619 linhas, 8 colunas
   Ex.: "2025-01-12T00:16" = 1º de DEZEMBRO de 2025, NÃO 12 de janeiro. Range real = 01/out → 31/dez/2025 (92 dias).
   Parse SEMPRE com format="%Y-%d-%mT%H:%M". Um parse ingênuo misparseia metade e quebra na outra (não há mês 31).
 - ~98% do tráfego é ruído sintético uniforme (183k req/hora achatado; 31 tokens ATUSER-ID-* com ~142k cada; 4
-  sites ~empatados MeliBR/MeliMX/MeliAR/MeliCO). O sinal do atacante está por cima disso.
+  sites ~empatados SiteBR/SiteMX/SiteAR/SiteCO). O sinal do atacante está por cima disso.
 - Cluster A (scraping distribuído): 5 IPs = 73.130.229.200, 216.21.168.27, 74.88.210.56, 204.210.158.207,
   24.163.83.34; ~61.961 req; UAs = crawler4j/Scrapy/wget; 4 tokens comprometidos (só aparecem aqui):
   mateuser, jacintobuyer, marcianobuyer, mantecoluser; 24/7 low-and-slow (máx ~4 req/min), 92 dias.
@@ -58,7 +58,7 @@ Arquivo: `data/raw/three_months_2025.csv` (~1.18 GB, 4.478.619 linhas, 8 colunas
 - Blast radius: acesso com sucesso (status 200/201/202/304) a 10.199 invoice_id distintos de 10.233 (~99,7%).
 - Status: sucesso = 200/201/202/304; erro = 400/401/406/408.
 - Qualidade: 9 UAs distintos, alguns com mojibake (caractere "Ê", corrupção Latin-1/UTF-8); http_referer vazio
-  em 10.407 linhas; referer varia entre "https://mercadolibre.com/billing", "google.com" e "".
+  em 10.407 linhas; referer varia entre "https://example.com/billing", "google.com" e "".
 
 ## REGRAS INVIOLÁVEIS
 1. ADR-000: o LLM (agente do produto) NUNCA lê logs crus — só agregados determinísticos (parquet/JSON). Todo
@@ -225,8 +225,8 @@ Edite `src/faro/forensics/parse.py` adicionando:
 Regex de referência (query string): invoice_id=([^&]+) ; site_id=([^&]+) ; authtoken=([^&]+).
 
 Critério de aceitação: teste tests/test_parse_uri.py com a linha de exemplo
-"/invoices/search?invoice_id=229933235&site_id=MeliMX&authtoken=ATUSER-ID-jaxsonbuyer" extraindo
-endpoint="/invoices/search", invoice_id="229933235", site_id="MeliMX", authtoken="ATUSER-ID-jaxsonbuyer";
+"/invoices/search?invoice_id=229933235&site_id=SiteMX&authtoken=ATUSER-ID-jaxsonbuyer" extraindo
+endpoint="/invoices/search", invoice_id="229933235", site_id="SiteMX", authtoken="ATUSER-ID-jaxsonbuyer";
 e uma URI sem authtoken retornando authtoken=null.
 ```
 
@@ -276,7 +276,7 @@ E `export_all(lf, out_dir="evidence/aggregates") -> dict[str, Path]` — roda to
 parquet + csv, retornando o mapa nome→caminho.
 
 Critério de aceitação: rodando sobre o dataset real, unique_invoices retorna 10233; most_affected_site lista
-os 4 sites MeliBR/MeliMX/MeliAR/MeliCO com contagens próximas (~1,1M cada). Teste tests/test_metrics.py com
+os 4 sites SiteBR/SiteMX/SiteAR/SiteCO com contagens próximas (~1,1M cada). Teste tests/test_metrics.py com
 um fixture pequeno validando cada função (valores exatos calculados à mão no fixture).
 ```
 

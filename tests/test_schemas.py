@@ -20,7 +20,7 @@ class TestLogRecord:
         r = LogRecord(
             timestamp="2025-01-12T00:16",
             http_staus=200,
-            http_host="mercadolibre.com",
+            http_host="example.com",
             http_uri="/invoices/search?invoice_id=1&site_id=MLB&authtoken=T1",
             http_method="GET",
             http_referer=None,

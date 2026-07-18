@@ -10,7 +10,7 @@ sequenceDiagram
     Note over A,D: Oct-Dec 2025 — 92 days
 
     loop Cluster A — Low & Slow (24/7, max 4 req/min)
-        A->>E: GET /invoices/search?invoice_id=1001&site_id=MeliBR&authtoken=<b>compromised</b>
+        A->>E: GET /invoices/search?invoice_id=1001&site_id=SiteBR&authtoken=<b>compromised</b>
         E->>B: Forward request (no ownership check)
         B->>D: SELECT invoice WHERE id=1001
         D-->>B: Invoice data (name, address, tax ID, purchases)
@@ -20,7 +20,7 @@ sequenceDiagram
     end
 
     loop Cluster B — Test Cred Abuse (Business hours, max 3 req/min)
-        A->>E: GET /invoices/search?invoice_id=2001&site_id=MeliAR&authtoken=<b>TEST-ID-*</b>
+        A->>E: GET /invoices/search?invoice_id=2001&site_id=SiteAR&authtoken=<b>TEST-ID-*</b>
         E->>B: Forward request (no ownership check)
         B->>D: SELECT invoice WHERE id=2001
         D-->>B: Invoice data

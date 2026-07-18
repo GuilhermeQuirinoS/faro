@@ -29,21 +29,21 @@ from faro.forensics.metrics import (
 #
 #  IP           Status  Site     Token      Invoice  Date
 #  ───────────  ──────  ───────  ─────────  ───────  ──────────
-#  10.0.0.1     200     MeliBR   TOK-A      1001     2025-10-01
-#  10.0.0.1     200     MeliBR   TOK-A      1002     2025-10-01
-#  10.0.0.1     201     MeliBR   TOK-A      1003     2025-10-01
-#  10.0.0.2     200     MeliMX   TOK-B      1001     2025-10-01
-#  10.0.0.2     200     MeliMX   TOK-B      1004     2025-10-01
-#  10.0.0.2     400     MeliMX   TOK-B      1005     2025-10-02
-#  10.0.0.3     200     MeliBR   TOK-A      1006     2025-10-02
-#  10.0.0.3     200     MeliBR   TOK-A      1007     2025-10-02
-#  10.0.0.3     200     MeliBR   TOK-A      1008     2025-10-02
-#  10.0.0.3     304     MeliBR   TOK-A      1009     2025-10-02
-#  10.0.0.4     200     MeliAR   TOK-C      1010     2025-10-02
-#  10.0.0.4     200     MeliAR   TOK-C      1001     2025-10-02
-#  10.0.0.4     200     MeliAR   TOK-C      1002     2025-10-02
-#  10.0.0.4     401     MeliAR   TOK-C      1003     2025-10-02
-#  10.0.0.4     200     MeliAR   TOK-C      1004     2025-10-02
+#  10.0.0.1     200     SiteBR   TOK-A      1001     2025-10-01
+#  10.0.0.1     200     SiteBR   TOK-A      1002     2025-10-01
+#  10.0.0.1     201     SiteBR   TOK-A      1003     2025-10-01
+#  10.0.0.2     200     SiteMX   TOK-B      1001     2025-10-01
+#  10.0.0.2     200     SiteMX   TOK-B      1004     2025-10-01
+#  10.0.0.2     400     SiteMX   TOK-B      1005     2025-10-02
+#  10.0.0.3     200     SiteBR   TOK-A      1006     2025-10-02
+#  10.0.0.3     200     SiteBR   TOK-A      1007     2025-10-02
+#  10.0.0.3     200     SiteBR   TOK-A      1008     2025-10-02
+#  10.0.0.3     304     SiteBR   TOK-A      1009     2025-10-02
+#  10.0.0.4     200     SiteAR   TOK-C      1010     2025-10-02
+#  10.0.0.4     200     SiteAR   TOK-C      1001     2025-10-02
+#  10.0.0.4     200     SiteAR   TOK-C      1002     2025-10-02
+#  10.0.0.4     401     SiteAR   TOK-C      1003     2025-10-02
+#  10.0.0.4     200     SiteAR   TOK-C      1004     2025-10-02
 #
 # Hand-computed aggregates:
 #   top_ips (3):        10.0.0.4=5, 10.0.0.3=4, 10.0.0.1=3, 10.0.0.2=3
@@ -51,7 +51,7 @@ from faro.forensics.metrics import (
 #                       10.0.0.3→200×3,304×1  10.0.0.4→200×4,401×1
 #   top_authtokens (3): TOK-A=7, TOK-C=5, TOK-B=3  → TOK-A first
 #   unique_invoices:    10 (1001–1010)
-#   most_affected_site: MeliBR=7, MeliAR=5, MeliMX=3
+#   most_affected_site: SiteBR=7, SiteAR=5, SiteMX=3
 #   temporal_date:      2025-10-01=5, 2025-10-02=10
 #   temporal_hour:      all hour=0 (no hour variation in fixture)
 
@@ -65,7 +65,7 @@ def fixture_lf() -> pl.LazyFrame:
             "200", "200", "200", "304", "200", "200",
             "200", "401", "200",
         ],
-        "http_host": ["mercadolibre.com"] * 15,
+        "http_host": ["example.com"] * 15,
         "http_uri": ["/invoices/search"] * 15,
         "http_method": ["GET"] * 15,
         "http_referer": [""] * 15,
@@ -83,10 +83,10 @@ def fixture_lf() -> pl.LazyFrame:
             "1002", "1003", "1004",
         ],
         "site_id": [
-            "MeliBR", "MeliBR", "MeliBR",
-            "MeliMX", "MeliMX", "MeliMX",
-            "MeliBR", "MeliBR", "MeliBR", "MeliBR",
-            "MeliAR", "MeliAR", "MeliAR", "MeliAR", "MeliAR",
+            "SiteBR", "SiteBR", "SiteBR",
+            "SiteMX", "SiteMX", "SiteMX",
+            "SiteBR", "SiteBR", "SiteBR", "SiteBR",
+            "SiteAR", "SiteAR", "SiteAR", "SiteAR", "SiteAR",
         ],
         "authtoken": [
             "TOK-A", "TOK-A", "TOK-A",
@@ -208,16 +208,16 @@ class TestMostAffectedSite:
         df = most_affected_site(fixture_lf)
         sites = df["site_id"].to_list()
         counts = df["requests"].to_list()
-        assert sites[0] == "MeliBR"
+        assert sites[0] == "SiteBR"
         assert counts[0] == 7
-        assert sites[1] == "MeliAR"
+        assert sites[1] == "SiteAR"
         assert counts[1] == 5
-        assert sites[2] == "MeliMX"
+        assert sites[2] == "SiteMX"
         assert counts[2] == 3
 
     def test_all_sites_present(self, fixture_lf: pl.LazyFrame) -> None:
         df = most_affected_site(fixture_lf)
-        assert set(df["site_id"].to_list()) == {"MeliBR", "MeliMX", "MeliAR"}
+        assert set(df["site_id"].to_list()) == {"SiteBR", "SiteMX", "SiteAR"}
 
 
 # ---------------------------------------------------------------------------

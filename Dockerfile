@@ -35,6 +35,11 @@ RUN pip install --no-cache-dir -e .
 #    reports are generated at runtime and kept inside the app).
 RUN mkdir -p data/raw evidence reports
 
+# 4) Non-root user (CIS Docker Benchmark 4.1).
+RUN useradd --create-home --shell /bin/bash faro \
+    && chown -R faro:faro /app
+USER faro
+
 # Let the user pick which dataset to process via the API instead of
 # auto-processing a default one on startup. Override with FARO_NO_BOOTSTRAP=0.
 ENV FARO_NO_BOOTSTRAP=1

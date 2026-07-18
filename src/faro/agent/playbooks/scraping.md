@@ -83,3 +83,13 @@
 3. Recommended countermeasures (rate limiting, CAPTCHA, IP block/allow-list,
    token rotation).
 4. Evidence map and gaps statement.
+
+---
+
+## 6. References (methodology grounding)
+
+Grounded in published DFIR / application-security standards (full mapping in `docs/methodology.md`):
+
+- **OWASP Automated Threats (OAT)** — OAT-011 Scraping · OAT-012 Cashing-out · OAT-021 Denial of Inventory — <https://owasp.org/www-project-automated-threats-to-web-applications/>
+- **MITRE ATT&CK** — T1119 Automated Collection <https://attack.mitre.org/techniques/T1119/> · T1595 Active Scanning <https://attack.mitre.org/techniques/T1595/> · T1213 Data from Information Repositories <https://attack.mitre.org/techniques/T1213/>
+- **NIST SP 800-86** (forensic process) <https://csrc.nist.gov/pubs/sp/800/86/final> · **NIST SP 800-61 Rev.2** <https://csrc.nist.gov/pubs/sp/800/61/r2/final>

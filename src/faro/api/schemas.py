@@ -20,7 +20,7 @@ class LogRecord(BaseModel):
 
     timestamp: str = Field(..., description="Raw timestamp string (YYYY-DD-MM format)")
     http_staus: int = Field(..., description="HTTP status code", ge=100, le=599)
-    http_host: str = Field(..., description="Host header (e.g. mercadolibre.com)")
+    http_host: str = Field(..., description="Host header (e.g. api.example.com)")
     http_uri: str = Field(..., description="Full request URI including query string")
     http_method: str = Field(..., description="HTTP method (GET, POST, ...)")
     http_referer: str | None = Field(None, description="Referer header (may be empty/null)")

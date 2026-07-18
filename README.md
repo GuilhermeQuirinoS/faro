@@ -170,7 +170,7 @@ Base URL (local): `http://localhost:8000` · Swagger UI: `/docs`
 ```bash
 # classify a log record
 curl -sS -X POST http://localhost:8000/analyze -H 'Content-Type: application/json' -d '{
-  "records":[{"timestamp":"2025-01-12T00:16","http_staus":200,"http_host":"mercadolibre.com",
+  "records":[{"timestamp":"2025-01-12T00:16","http_staus":200,"http_host":"api.example.com",
   "http_uri":"/invoices/search?invoice_id=1&site_id=MLB&authtoken=ATUSER-ID-x",
   "http_method":"GET","http_user_agent":"crawler4j","source_ip":"73.130.229.200"}]}' | jq .
 

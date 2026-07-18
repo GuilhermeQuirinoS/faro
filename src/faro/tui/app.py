@@ -25,7 +25,7 @@ class FaroApp(App):
     """FARO forensic TUI cockpit."""
 
     TITLE = "FARO — Forensic Analysis & Reproducible Observatory"
-    SUB_TITLE = "Mercado Livre IDOR Investigation"
+    SUB_TITLE = "IDOR Forensics Investigation"
     CSS = """
     TabbedContent { height: 1fr; }
     TabPane { padding: 1; }

@@ -14,7 +14,7 @@ import polars as pl
 from faro.api.schemas import CaseSummary, LogRecord, MetricTable, Verdict
 from faro.forensics.detect import (
     COMPROMISED_TOKENS,
-    TOOL_USER_AGENTS,
+    TOOL_UA_PATTERN,
     ip_features,
     label_clusters,
 )
@@ -127,8 +127,8 @@ def _classify(
     signals: list[str] = []
     score = 0.0
 
-    # Tool UA
-    if any(tool in ua for tool in TOOL_USER_AGENTS):
+    # Tool UA (broad heuristic — matches known AND unlisted automation)
+    if TOOL_UA_PATTERN.search(ua or ""):
         signals.append(f"tool_ua:{ua}")
         score += 0.3
 

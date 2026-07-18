@@ -19,10 +19,10 @@ def client():
 CLUSTER_A = {
     "timestamp": "2025-01-12T00:16",
     "http_staus": 200,
-    "http_host": "mercadolibre.com",
+    "http_host": "example.com",
     "http_uri": "/invoices/search?invoice_id=1&site_id=MLB&authtoken=ATUSER-ID-mateuser",
     "http_method": "GET",
-    "http_referer": "https://mercadolibre.com/billing",
+    "http_referer": "https://example.com/billing",
     "http_user_agent": "crawler4j",
     "source_ip": "73.130.229.200",
 }
@@ -30,7 +30,7 @@ CLUSTER_A = {
 BENIGN = {
     "timestamp": "2025-01-12T00:16",
     "http_staus": 200,
-    "http_host": "mercadolibre.com",
+    "http_host": "example.com",
     "http_uri": "/invoices/search?invoice_id=1&site_id=MLB&authtoken=ATUSER-ID-jasonbuyer",
     "http_method": "GET",
     "http_referer": "",

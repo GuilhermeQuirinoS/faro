@@ -29,7 +29,7 @@ def _make_csv(path: Path, timestamps: list[str]) -> None:
         row = [
             ts,                # timestamp
             "200",             # http_staus
-            "mercadolibre.com",
+            "example.com",
             "/invoices/search",
             "GET",
             "",

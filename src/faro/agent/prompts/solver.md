@@ -41,19 +41,32 @@ numbers — every factual claim must cite a tool result.
 
 Return your findings as structured JSON with these keys:
 
-- `answer` — concise answer to the question (1-3 sentences)
-- `methodology` — 1-2 paragraphs (prose) describing HOW you investigated: which
-  evidence you examined, which behavioural signals you weighed, and how you
-  separated the attacker signal from the ~98% synthetic noise baseline. Written
-  for a forensic report reader.
-- `analysis` — 2-4 paragraphs (prose) of expert interpretation over the
-  deterministic data: what the numbers MEAN forensically, the profile of each
-  attacker group, your confidence and why, and the significance of the blast
-  radius for PII exposure. This is your narrative layered on top of the numbers.
-- `hypotheses` — list of `{{hypothesis, confidence (0-1), evidence_for, evidence_against}}`
-- `findings` — list of factual statements, each with `statement`, `source`, `value`
-- `gaps` — questions the evidence cannot answer
-- `next_steps` — recommended follow-up investigation actions
+- `answer` — concise answer to the question (1-3 sentences).
+- `methodology` — 1-2 paragraphs describing HOW you investigated. Written for a
+  senior forensic analyst: which evidence packs you examined, in what order, and
+  which behavioural signals differentiated attacker traffic from the synthetic
+  noise baseline (~98% of traffic).
+- `analysis` — 3-6 paragraphs of expert interpretation. This is the narrative
+  heart of the report. Structure it as follows:
+  * **Paragraph 1** — Campaign overview: the big picture across the full time window.
+  * **One paragraph per discovered cluster** — for EACH cluster describe:
+    (a) **Who** — IPs, geographic distribution, ISP/ASN from enrichment data.
+    (b) **How** — tools (UAs), request rate, temporal pattern, token strategy.
+    (c) **What they accessed** — blast radius contribution, distinct invoices.
+    (d) **Why it matters** — severity indicators, persistence, credential compromise.
+  * **Final paragraph** — overall incident significance: combined blast radius,
+    PII exposure risk, regulatory implications.
+  Every factual claim must cite a tool result. Write in past tense, active voice.
+  This text will appear verbatim in the forensic report under "Forensic Analysis
+  & Interpretation".
+- `hypotheses` — list of `{{hypothesis, confidence (0-1), evidence_for, evidence_against}}`.
+  Rank by confidence descending.
+- `findings` — list of factual statements, each with:
+  * `statement` — the factual claim (NO inline source notation — it will be added later).
+  * `source` — the tool/artefact it came from (e.g. `detect.blast_radius`).
+  * `value` — the exact value from the tool response.
+- `gaps` — questions the evidence cannot answer.
+- `next_steps` — recommended follow-up investigation actions, ranked by urgency.
 
 Keep `answer` short; put the depth in `methodology` and `analysis`. Every number
-you cite must still come from a tool result (the evidence summary).
+you cite must come from a tool result (the evidence summary).

@@ -540,8 +540,9 @@ def _dispatch_tool(name: str, args: dict, tracer: Tracer | None = None) -> dict:
 def _build_timeline_md(state: InvestigationState) -> str:
     """Build a timeline.md from the evidence packs.
 
-    Sections and dates are DERIVED from the discovered clusters (0, 1, N) and the
-    dataset's real date range — nothing about the cluster count or window is
+    Uses ``timeline_events.json`` for milestone markers (peak days, first/last
+    seen per cluster, dataset boundaries) in addition to cluster activity bars.
+    Sections and dates are DERIVED from the discovered clusters — nothing is
     hard-coded, so this is correct for any dataset.
     """
     import json
@@ -558,6 +559,8 @@ def _build_timeline_md(state: InvestigationState) -> str:
 
     clusters = _load("clusters.json")
     dr = _load("case_summary.json").get("dataset", {}).get("date_range", {})
+    timeline = _load("timeline_events.json")
+    events = timeline.get("events", [])
     dmin = dr.get("min") or "2025-10-01"
     dmax = dr.get("max") or "2025-12-31"
 
@@ -565,17 +568,53 @@ def _build_timeline_md(state: InvestigationState) -> str:
         return str(v).split(" ")[0] if v else default
 
     lines = ["# Investigation Timeline", "", "```mermaid", "gantt",
-             "    title FARO Investigation Timeline", "    dateFormat YYYY-MM-DD",
+             f"    title Investigation Timeline ({dmin} to {dmax})",
+             "    dateFormat YYYY-MM-DD",
              "    axisFormat %b %d", ""]
+
+    # Dataset section with boundaries
+    lines.append("    section 📊 Dataset")
+    lines.append(f"    Log window        :d1, {dmin}, {dmax}")
+    for ev in events:
+        etype = ev.get("event", "")
+        if etype == "dataset_start":
+            lines.append(f"    First request     :milestone, ms, {_d(ev.get('date'), dmin)}, 0d")
+        elif etype == "dataset_end":
+            lines.append(f"    Last request      :milestone, me, {_d(ev.get('date'), dmax)}, 0d")
+    lines.append("")
+
+    # Per-cluster sections with milestones
     for i, key in enumerate(sorted(k for k in clusters if k.startswith("cluster_"))):
         c = clusters[key]
         letter = key.split("_")[-1]
         t = c.get("temporal", {})
-        lines.append(f"    section Cluster {letter}")
-        lines.append(f"    Activity :c{i}, {_d(t.get('first_seen'), dmin)}, {_d(t.get('last_seen'), dmax)}")
+        label = c.get("label", f"Cluster {letter}")
+        fs = _d(t.get("first_seen"), dmin)
+        ls = _d(t.get("last_seen"), dmax)
+        active_days = t.get("active_days", 0)
+
+        lines.append(f"    section 🎯 Cluster {letter} — {label[:40]}")
+        lines.append(f"    Activity ({active_days}d) :c{i}, {fs}, {ls}")
+
+        # Milestones from timeline_events for this cluster
+        for ev in events:
+            etype = ev.get("event", "")
+            if etype == f"cluster_{letter}_first_seen":
+                lines.append(f"    First seen        :milestone, m{i}f, {_d(ev.get('date'), fs)}, 0d")
+            elif etype == f"cluster_{letter}_last_seen":
+                lines.append(f"    Last seen         :milestone, m{i}l, {_d(ev.get('date'), ls)}, 0d")
         lines.append("")
-    lines.append("    section Dataset")
-    lines.append(f"    Log window :d1, {dmin}, {dmax}")
+
+    # Peak volume days
+    peak_events = [ev for ev in events if ev.get("event") == "peak_volume_day"]
+    if peak_events:
+        lines.append("    section 🔥 Peak Volume Days")
+        for ev in peak_events:
+            reqs = ev.get("requests", 0)
+            date_str = _d(ev.get("date"), "")
+            lines.append(f"    {reqs:,} requests    :milestone, p{date_str}, {date_str}, 0d")
+        lines.append("")
+
     lines.append("```")
     lines.append("")
     lines.append(f"Question: {state.get('question', 'N/A')}")

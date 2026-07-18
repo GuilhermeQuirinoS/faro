@@ -29,7 +29,7 @@ recommend what additional data would be needed.
    attacker traffic and not in normal traffic?
 6. Are there **test or debug tokens** (e.g. `TEST-ID-*`) being abused?
 7. What is the **temporal window** of the attack?  Is it ongoing or contained?
-8. Which **sites** (MeliBR / MeliMX / MeliAR / MeliCO) were targeted?
+8. Which **sites** (SiteBR / SiteMX / SiteAR / SiteCO) were targeted?
 9. Was the attack **automated** (crawler/scraper UAs) or **manual** (browser UAs)?
 10. Is there evidence of **coordination** among IPs (same subnet, synchronised
     timing, shared tokens)?
@@ -136,3 +136,16 @@ The investigation must produce:
    (ADR-000 compliance).
 5. A **gaps and recommendations** section: what the logs cannot tell us and
    which additional data sources to request.
+
+---
+
+## 6. References (methodology grounding)
+
+Grounded in published DFIR / application-security standards (full mapping in `docs/methodology.md`):
+
+- **OWASP API Security Top 10 (2023) — API1:2023 Broken Object Level Authorization (BOLA)** — the standard name for IDOR — <https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/>
+- **OWASP Top 10 (2021) — A01:2021 Broken Access Control** — <https://owasp.org/Top10/A01_2021-Broken_Access_Control/>
+- **OWASP WSTG — Testing for IDOR (WSTG-ATHZ-04)** — <https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References>
+- **MITRE ATT&CK** — T1190 Exploit Public-Facing Application <https://attack.mitre.org/techniques/T1190/> · T1078 Valid Accounts <https://attack.mitre.org/techniques/T1078/> · T1119 Automated Collection <https://attack.mitre.org/techniques/T1119/>
+- **NIST SP 800-86** (forensic process) <https://csrc.nist.gov/pubs/sp/800/86/final> · **NIST SP 800-61 Rev.2** (incident scoping) <https://csrc.nist.gov/pubs/sp/800/61/r2/final>
+- **PII / breach duty:** LGPD Lei 13.709/2018 <http://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>

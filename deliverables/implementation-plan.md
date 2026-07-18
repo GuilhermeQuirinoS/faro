@@ -1,6 +1,6 @@
-# FARO — Plano Mestre & Documento "As-Built" (Investigação Forense IDOR · Mercado Livre / Prova Técnica DFIR)
+# FARO — Plano Mestre & Documento "As-Built" (Investigação Forense IDOR · Prova Técnica DFIR)
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![Polars](https://img.shields.io/badge/Polars-streaming%20ETL-CD792C?logo=polars&logoColor=white) ![DuckDB](https://img.shields.io/badge/DuckDB-SQL%20sandbox-FFF000?logo=duckdb&logoColor=black) ![LangGraph](https://img.shields.io/badge/LangGraph-agent%20graph-1C3C3C?logo=langchain&logoColor=white) ![Claude](https://img.shields.io/badge/Claude-Solver-D97757?logo=anthropic&logoColor=white) ![DeepSeek](https://img.shields.io/badge/DeepSeek-Critic-4D6BFE) ![FastAPI](https://img.shields.io/badge/FastAPI-gateway-009688?logo=fastapi&logoColor=white) ![Textual](https://img.shields.io/badge/Textual-TUI-5A5AFF?logo=textualize&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-schemas-E92063?logo=pydantic&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-container-2496ED?logo=docker&logoColor=white) ![pytest](https://img.shields.io/badge/tests-361%20passing-brightgreen?logo=pytest&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![Polars](https://img.shields.io/badge/Polars-streaming%20ETL-CD792C?logo=polars&logoColor=white) ![DuckDB](https://img.shields.io/badge/DuckDB-SQL%20sandbox-FFF000?logo=duckdb&logoColor=black) ![LangGraph](https://img.shields.io/badge/LangGraph-agent%20graph-1C3C3C?logo=langchain&logoColor=white) ![Claude](https://img.shields.io/badge/Claude-Solver-D97757?logo=anthropic&logoColor=white) ![DeepSeek](https://img.shields.io/badge/DeepSeek-Critic-4D6BFE) ![FastAPI](https://img.shields.io/badge/FastAPI-gateway-009688?logo=fastapi&logoColor=white) ![Textual](https://img.shields.io/badge/Textual-TUI-5A5AFF?logo=textualize&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-container-2496ED?logo=docker&logoColor=white) ![pytest](https://img.shields.io/badge/tests-368%20passing-brightgreen?logo=pytest&logoColor=white) ![QA](https://img.shields.io/badge/QA-137%20checks%20passing-success)
 
 > **FARO** é a plataforma forense construída neste projeto. Nasce para o caso IDOR, mas é desenhada
 > como ferramenta **multi-ataque e multi-dataset** reutilizável. Arquitetura em camadas:
@@ -11,17 +11,25 @@
 > entregáveis finos que chamam o mesmo `faro.pipeline`.
 >
 > **Status: as-built.** Este documento começou como blueprint de execução e agora reflete a estrutura
-> **final** do projeto (código implementado, containerizado, 361 testes verdes). Serve como: (a) Decision
-> Log apresentável, (b) mapa da arquitetura final, (c) explicação ponta-a-ponta do que acontece com o dado.
-> A separação **app ↔ entregáveis** foi aplicada: a aplicação containerizável vive na raiz
-> (`src/faro` + `scripts` + `reports`); este plano e os demais entregáveis vivem em `deliverables/`.
+> **final** do projeto (código implementado, containerizado, 368 testes verdes, 137 checks de QA).
+> Serve como: (a) Decision Log apresentável, (b) mapa da arquitetura final, (c) explicação ponta-a-ponta
+> do que acontece com o dado. A separação **app ↔ entregáveis** foi aplicada: a aplicação containerizável
+> vive na raiz (`src/faro` + `scripts` + `reports`); este plano e os demais entregáveis vivem em
+> `deliverables/`.
+>
+> **Documentação oficial (Sphinx):** a documentação canônica do projeto está em `docs/` (construída com
+> Sphinx + MyST + Mermaid). Inclui diagramas de arquitetura anotados com stacks tecnológicas, máquina de
+> estados do agente, fluxo de dados, metodologia forense, referência de API (autodoc), e documentação de
+> QA (plano de testes manuais com 52 cenários + resultados). Gere com `python -m sphinx -b html docs
+> docs/_build/html`. Os diagramas neste documento são versões simplificadas; os diagramas canônicos
+> estão em `docs/architecture.md` e `docs/agent.md`.
 
 ---
 
 ## 1. Contexto
 
 **Cenário.** Em 01/jan/2026 o time de Web Application Security detectou uma vulnerabilidade **IDOR**
-no endpoint de faturamento do Mercado Livre:
+no endpoint de faturamento da plataforma:
 `GET /invoices/search?invoice_id={id}&site_id={site}&authtoken={token}` — que expõe PII de usuários.
 A Legal pediu análise forense de **três meses** de logs (`three_months_2025.csv`, ~1.18 GB) para
 determinar **se houve exploração e qual foi o alcance**.

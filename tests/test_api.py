@@ -20,10 +20,10 @@ def client():
 CLUSTER_A_REC = {
     "timestamp": "2025-01-12T00:16",
     "http_staus": 200,
-    "http_host": "mercadolibre.com",
-    "http_uri": "/invoices/search?invoice_id=229933235&site_id=MeliMX&authtoken=ATUSER-ID-mateuser",
+    "http_host": "example.com",
+    "http_uri": "/invoices/search?invoice_id=229933235&site_id=SiteMX&authtoken=ATUSER-ID-mateuser",
     "http_method": "GET",
-    "http_referer": "https://mercadolibre.com/billing",
+    "http_referer": "https://example.com/billing",
     "http_user_agent": "crawler4j",
     "source_ip": "73.130.229.200",
 }
@@ -31,8 +31,8 @@ CLUSTER_A_REC = {
 CLUSTER_B_REC = {
     "timestamp": "2025-01-12T00:16",
     "http_staus": 200,
-    "http_host": "mercadolibre.com",
-    "http_uri": "/invoices/search?invoice_id=1&site_id=MeliAR&authtoken=TEST-ID-websectest",
+    "http_host": "example.com",
+    "http_uri": "/invoices/search?invoice_id=1&site_id=SiteAR&authtoken=TEST-ID-websectest",
     "http_method": "GET",
     "http_referer": "",
     "http_user_agent": "PostmanRuntime/7.25.0",
@@ -42,8 +42,8 @@ CLUSTER_B_REC = {
 BENIGN_REC = {
     "timestamp": "2025-01-12T00:16",
     "http_staus": 200,
-    "http_host": "mercadolibre.com",
-    "http_uri": "/invoices/search?invoice_id=1&site_id=MeliBR&authtoken=ATUSER-ID-jasonbuyer",
+    "http_host": "example.com",
+    "http_uri": "/invoices/search?invoice_id=1&site_id=SiteBR&authtoken=ATUSER-ID-jasonbuyer",
     "http_method": "GET",
     "http_referer": "https://google.com",
     "http_user_agent": "Mozilla/5.0",

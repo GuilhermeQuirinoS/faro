@@ -34,10 +34,10 @@ def _make_row(**overrides: str) -> str:
     defaults = {
         "timestamp": "2025-01-12T00:16:00",
         "http_staus": "200",
-        "http_host": "mercadolibre.com",
+        "http_host": "example.com",
         "http_uri": "/invoices/search?invoice_id=123&site_id=MLB&authtoken=ATUSER-ID-1",
         "http_method": "GET",
-        "http_referer": "https://mercadolibre.com/billing",
+        "http_referer": "https://example.com/billing",
         "http_user_agent": "Mozilla/5.0",
         "source_ip": "10.0.0.1",
     }

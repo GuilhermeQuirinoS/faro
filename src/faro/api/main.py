@@ -269,6 +269,7 @@ async def ruleset():
         "version": "0.2.0",
         "method": "unsupervised discovery (derived indicators + anomaly + connected components)",
         "tool_user_agents": sorted(detect.TOOL_USER_AGENTS),
+        "tool_ua_pattern": detect.TOOL_UA_PATTERN.pattern,
         "derived_compromised_tokens": sorted(detect.COMPROMISED_TOKENS),
         "success_codes": sorted(detect.SUCCESS_CODES),
         "thresholds": {

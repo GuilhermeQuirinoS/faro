@@ -1,68 +1,66 @@
-# FARO System Architecture
+# FARO — System Architecture (tech-stack annotated)
+
+> Canonical version with dependency rules and layer table: `docs/architecture.md` (Sphinx).
+> This is the standalone reference diagram for the deliverables package.
 
 ```mermaid
-graph TD
-    subgraph "Evidence Layer"
-        CSV[three_months_2025.csv<br/>1.18 GB / 4.48M rows]
-        SHA[evidence/manifest.sha256]
-        COC[evidence/chain_of_custody.md]
+graph TB
+    subgraph INPUT["Input"]
+        CSV["data/raw/*.csv<br/><i>web access logs</i>"]
     end
 
-    subgraph "Core (faro.forensics)"
-        INGEST[ingest.py<br/>scan_raw / validate_schema]
-        PARSE[parse.py<br/>timestamp / URI / UA flags]
-        METRICS[metrics.py<br/>top_ips / status / tokens / temporal]
-        DETECT[detect.py<br/>ip_features / label_clusters / blast_radius]
-        ENRICH[enrich.py<br/>ipinfo / AbuseIPDB / GreyNoise / VT / Shodan]
-        INTEGRITY[integrity.py<br/>sha256_file / verify_manifest]
-        PACK[pack.py<br/>build_evidence_packs]
+    subgraph CORE["faro.forensics — Deterministic Engine"]
+        direction TB
+        ING["<b>ingest.py</b><br/>Polars scan_csv · streaming"]
+        PAR["<b>parse.py</b><br/>Polars expressions<br/>%Y-%d-%m fix"]
+        INT["<b>integrity.py</b><br/>hashlib · SHA-256"]
+        MET["<b>metrics.py</b><br/>Polars + DuckDB · 6 tables"]
+        DET["<b>detect.py</b><br/>Polars + UnionFind<br/>unsupervised clusters"]
+        ENR["<b>enrich.py</b><br/>httpx → 6 threat APIs<br/>JSON disk cache"]
+        PCK["<b>pack.py</b><br/>5 evidence-pack JSONs"]
     end
 
-    subgraph "Agent (faro.agent)"
-        PLAYBOOKS[playbooks/<br/>idor.md / account_takeover.md / scraping.md]
-        TOOLS[tools.py<br/>8 @tool functions]
-        LLMS[llms.py<br/>Claude Solver + DeepSeek Critic]
-        GRAPH[graph.py<br/>LangGraph StateGraph<br/>Triage → Solver → Critic → Compose]
-        TRACE[trace.py<br/>Tracer audit trail]
+    subgraph ORCH["Orchestration"]
+        PIP["<b>pipeline.py</b><br/>clean→metrics→detect→enrich→packs"]
+        WS["<b>workspace.py</b><br/>multi-case · SHA-256 keyed"]
     end
 
-    subgraph "API (faro.api)"
-        API[FastAPI Gateway<br/>POST /analyze<br/>POST /investigate<br/>GET metrics/packs]
-        CLI[CLI run.py<br/>python -m faro.agent --question ...]
+    subgraph AGENT["faro.agent — GenAI Investigation"]
+        PB["<b>playbooks/*.md</b><br/>Markdown checklists<br/>OWASP · MITRE · NIST"]
+        GRAPH["<b>graph.py</b><br/>LangGraph StateGraph<br/>4 nodes · conditional edges"]
+        TOOLS["<b>tools.py</b><br/>8 read-only tools<br/>LangChain @tool"]
+        LLMS["<b>llms.py</b><br/>Claude API · DeepSeek API<br/>httpx direct"]
+        TRACE["<b>trace.py</b><br/>JSON audit trail"]
     end
 
-    subgraph "UI (faro.tui)"
-        TUI[Textual Cockpit<br/>HTTP client to API]
+    subgraph API["faro.api — REST Gateway"]
+        MAIN["<b>main.py</b><br/>FastAPI · Uvicorn<br/>20 endpoints"]
+        SCH["<b>schemas.py</b><br/>Pydantic v2 · 8 models"]
+        SRV["<b>service.py</b><br/>thin glue layer"]
+        CLT["<b>client.py</b><br/>httpx · sync+async"]
     end
 
-    subgraph "Outputs"
-        AGG[evidence/aggregates/<br/>*.parquet + *.csv]
-        PACKS[evidence/evidence_packs/<br/>*.json]
-        RUNS[evidence/agent_runs/<br/>findings / hypotheses / timeline / trace]
-        REPORTS[reports/<br/>executive_summary.md<br/>technical_report.md]
+    subgraph TUI["faro.tui — Terminal Cockpit"]
+        APP["<b>app.py</b><br/>Textual App · 6 tabs"]
+        SCR["<b>screens/*.py</b><br/>6 screens · pure API client"]
     end
 
-    CSV --> INGEST
-    CSV --> SHA
-    SHA --> COC
-    INGEST --> PARSE
-    PARSE --> METRICS
-    PARSE --> DETECT
-    METRICS --> DETECT
-    DETECT --> PACK
-    ENRICH --> PACK
-    PACK --> PACKS
-    PACKS --> TOOLS
-    PLAYBOOKS --> GRAPH
+    subgraph OUT["Outputs"]
+        EVID["evidence/"]
+        REPT["reports/*.md"]
+    end
+
+    CSV --> ING --> PAR --> MET & DET
+    ENR --> PCK
+    MET & DET --> PCK --> EVID
+    PCK -->|"ADR-000: only packs"| TOOLS
+    PB --> GRAPH
     TOOLS --> GRAPH
-    LLMS --> GRAPH
-    GRAPH --> TRACE
-    GRAPH --> RUNS
-    METRICS --> AGG
-    GRAPH --> CLI
+    LLMS --> GRAPH --> TRACE --> EVID
+    PIP --> API
+    EVID --> API
     GRAPH --> API
-    API --> TUI
-    PACKS --> REPORTS
-    AGG --> REPORTS
-    RUNS --> REPORTS
+    API --> CLT --> TUI
+    PIP --> REPT
+    GRAPH --> REPT
 ```
