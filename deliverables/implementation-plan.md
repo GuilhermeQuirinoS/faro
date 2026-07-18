@@ -148,6 +148,19 @@ O CSV foi perfilado em 3 passadas completas. Fatos estabelecidos:
   via `.dockerignore`. *Por quê:* ao entregar, a aplicação vai containerizada e autossuficiente; os demais
   arquivos seguem à parte.
 
+**Evolução multi-vulnerabilidade (as-built parcial — ADR-013 a 018):**
+
+- **ADR-013 a 018 — arquitetura de detectores plugáveis.** O FARO foi generalizado de "só IDOR" para uma
+  plataforma onde cada vulnerabilidade é um *plugin* determinístico que implementa um contrato `Detector`
+  (`features → score → cluster → blast_radius`) sobre um esqueleto compartilhado (`detectors/_shared/`:
+  automação, scoring robusto, union-find). Um *registry* seleciona os detectores aplicáveis; o pipeline roda
+  cada um e grava packs em `evidence/evidence_packs/{detector}/`; o grafo do agente virou
+  `route → subgraph Solver–Critic (por detector) → correlate → compose`. **Estado:** o IDOR é o primeiro (e
+  único) detector implementado; as costuras operam em N=1 e são testadas em N=2 com um detector fake. `detect.py`
+  permanece como *shim* de retrocompatibilidade; o ground truth (blast 10.199) é o *gate* de não-regressão.
+  Racional completo e mapa de execução em [`multi-vuln-refactor-plan.md`](multi-vuln-refactor-plan.md); prompts
+  de construção em [`refactor-prompts.md`](refactor-prompts.md); ADRs detalhados em `docs/decisions.md`.
+
 ### 2b. Racional das stacks — "por que isto e não aquilo"
 
 | Camada | Escolhido | Alternativas descartadas | Motivo decisivo |

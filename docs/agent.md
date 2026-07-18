@@ -6,16 +6,31 @@ conclusion traceable to a deterministic source via the `trace.json` audit trail.
 
 ## State machine (nodes, edges, tech stack)
 
+The graph is now **detector-aware** (ADR-015): a deterministic `route` node reads the detectors manifest and
+fans out one Solver–Critic **subgraph** per applicable detector; a `correlate` node merges the per-detector
+results before `compose`. At **N=1** (the current IDOR-only reality) this is behaviorally identical to the
+previous linear graph — `route → triage → (solver ⇄ critic) → correlate → compose`.
+
 ```{mermaid}
 stateDiagram-v2
     direction LR
 
-    [*] --> triage
+    [*] --> route
+    route --> triage
     triage --> solver
     solver --> critic
     critic --> solver : revisions_required
-    critic --> compose : approved
+    critic --> correlate : approved
+    correlate --> compose
     compose --> [*]
+
+    note right of route
+        <b>route node</b><br/>
+        reads detectors_manifest.json<br/>
+        DETERMINISTIC — no LLM<br/>
+        fan-out: one subgraph per detector<br/>
+        (N=1 today → IDOR)
+    end note
 
     note right of triage
         <b>triage node</b><br/>
@@ -23,6 +38,14 @@ stateDiagram-v2
         collects evidence summary<br/>
         tools: get_case_summary<br/>
         get_timeline · get_top_ips
+    end note
+
+    note left of correlate
+        <b>correlate node</b><br/>
+        merges per-detector findings<br/>
+        N=1: pass-through<br/>
+        N&gt;1: cross-correlate shared<br/>
+        IPs/tokens → coordinated actor
     end note
 
     note right of solver
@@ -56,6 +79,8 @@ stateDiagram-v2
 | Field | Type | Set by | Description |
 |---|---|---|---|
 | `question` | `str` | input | Investigative question (or playbook objective) |
+| `detectors` | `list[str]` | route | Detectors to investigate (from the manifest; `["idor"]` at N=1) |
+| `by_detector` | `dict` | fan-out | Per-detector results, merged by `correlate` |
 | `playbook_name` | `str` | input | Which playbook to load (`idor`, `scraping`, `account_takeover`) |
 | `playbook_text` | `str` | triage | Loaded playbook Markdown content |
 | `evidence_summary` | `str` | triage | Case summary + top IPs + timeline (JSON) |

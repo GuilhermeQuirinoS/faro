@@ -29,9 +29,20 @@ ENRICH_DIR = Path("evidence/enrichment")
 # Shared helpers
 # ---------------------------------------------------------------------------
 
-def _read_pack(name: str) -> dict:
+def _packs_dir(detector: str = "idor") -> Path:
+    """Resolve the evidence packs directory for *detector*.
+
+    If ``evidence/evidence_packs/{detector}/`` exists, return it (ADR-016
+    namespaced layout).  Otherwise fall back to the legacy root
+    ``evidence/evidence_packs/`` (retrocompat for pre-R3 cases).
+    """
+    ns = PACKS_DIR / detector
+    return ns if ns.is_dir() else PACKS_DIR
+
+
+def _read_pack(name: str, detector: str = "idor") -> dict:
     """Load a JSON evidence pack, returning {} on missing file."""
-    path = PACKS_DIR / name
+    path = _packs_dir(detector) / name
     if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
@@ -51,21 +62,26 @@ def _get_duckdb() -> duckdb.DuckDBPyConnection:
 # ---------------------------------------------------------------------------
 
 @tool
-def get_case_summary() -> dict:
-    """Return the forensic case summary: dataset metadata, date range, blast radius, cluster overview."""
-    data = _read_pack("case_summary.json")
+def get_case_summary(detector: str = "idor") -> dict:
+    """Return the forensic case summary: dataset metadata, date range, blast radius, cluster overview.
+
+    Args:
+        detector: Detector name (default "idor"). Resolves namespaced packs.
+    """
+    data = _read_pack("case_summary.json", detector=detector)
     data.setdefault("source", "evidence/evidence_packs/case_summary.json")
     return data
 
 
 @tool
-def get_top_ips(n: int = 20) -> dict:
+def get_top_ips(n: int = 20, detector: str = "idor") -> dict:
     """Return the top *n* source IPs by request count and their profiles.
 
     Args:
         n: Number of IPs to return (default 20).
+        detector: Detector name (default "idor"). Resolves namespaced packs.
     """
-    profiles = _read_pack("ip_profiles.json")
+    profiles = _read_pack("ip_profiles.json", detector=detector)
     ip_list = profiles.get("ips", [])
     top = sorted(ip_list, key=lambda x: x.get("features", {}).get("total_req", 0), reverse=True)[:n]
     return {
@@ -76,13 +92,14 @@ def get_top_ips(n: int = 20) -> dict:
 
 
 @tool
-def get_ip_profile(ip: str) -> dict:
+def get_ip_profile(ip: str, detector: str = "idor") -> dict:
     """Return the full profile for a specific IP: features, cluster label, signals, and enrichment.
 
     Args:
         ip: The source IP address to look up.
+        detector: Detector name (default "idor"). Resolves namespaced packs.
     """
-    profiles = _read_pack("ip_profiles.json")
+    profiles = _read_pack("ip_profiles.json", detector=detector)
     for p in profiles.get("ips", []):
         if p["ip"] == ip:
             p.setdefault("source", "evidence/evidence_packs/ip_profiles.json")
@@ -140,7 +157,7 @@ def get_ip_enrichment(ip: str) -> dict:
 
 
 @tool
-def get_cluster_summary(cluster: str) -> dict:
+def get_cluster_summary(cluster: str, detector: str = "idor") -> dict:
     """Return the summary for a DISCOVERED attacker cluster: IPs, tokens, temporal window, blast radius.
 
     The number of clusters is discovered from the data — it may be 0, 1, 2 or
@@ -149,8 +166,9 @@ def get_cluster_summary(cluster: str) -> dict:
 
     Args:
         cluster: A discovered cluster label (e.g. 'A', 'B', 'C').
+        detector: Detector name (default "idor"). Resolves namespaced packs.
     """
-    data = _read_pack("clusters.json")
+    data = _read_pack("clusters.json", detector=detector)
     available = sorted(k.split("_")[-1] for k in data if k.startswith("cluster_"))
     letter = cluster.strip().upper().replace("CLUSTER_", "").replace("CLUSTER ", "")
     key = f"cluster_{letter}"
@@ -166,9 +184,13 @@ def get_cluster_summary(cluster: str) -> dict:
 
 
 @tool
-def get_timeline() -> dict:
-    """Return the investigation timeline: dataset bounds, cluster first/last seen, peak volume days."""
-    data = _read_pack("timeline_events.json")
+def get_timeline(detector: str = "idor") -> dict:
+    """Return the investigation timeline: dataset bounds, cluster first/last seen, peak volume days.
+
+    Args:
+        detector: Detector name (default "idor"). Resolves namespaced packs.
+    """
+    data = _read_pack("timeline_events.json", detector=detector)
     data.setdefault("source", "evidence/evidence_packs/timeline_events.json")
     return data
 

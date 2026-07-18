@@ -15,7 +15,7 @@ graph TB
         PAR["<b>parse.py</b><br/>Polars expressions<br/>%Y-%d-%m fix"]
         INT["<b>integrity.py</b><br/>hashlib · SHA-256"]
         MET["<b>metrics.py</b><br/>Polars + DuckDB · 6 tables"]
-        DET["<b>detect.py</b><br/>Polars + UnionFind<br/>unsupervised clusters"]
+        DET["<b>detectors/</b><br/>pluggable registry · IdorDetector<br/>+ _shared skeleton (UnionFind)"]
         ENR["<b>enrich.py</b><br/>httpx → 6 threat APIs<br/>JSON disk cache"]
         PCK["<b>pack.py</b><br/>5 evidence-pack JSONs"]
     end
@@ -34,7 +34,7 @@ graph TB
     end
 
     subgraph API["faro.api — REST Gateway"]
-        MAIN["<b>main.py</b><br/>FastAPI · Uvicorn<br/>20 endpoints"]
+        MAIN["<b>main.py</b><br/>FastAPI · Uvicorn<br/>19 endpoints"]
         SCH["<b>schemas.py</b><br/>Pydantic v2 · 8 models"]
         SRV["<b>service.py</b><br/>thin glue layer"]
         CLT["<b>client.py</b><br/>httpx · sync+async"]

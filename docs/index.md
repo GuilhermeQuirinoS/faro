@@ -14,7 +14,7 @@ deterministic code — never to an LLM's generation.
 ![FastAPI](https://img.shields.io/badge/FastAPI-gateway-009688?logo=fastapi&logoColor=white)
 ![Textual](https://img.shields.io/badge/Textual-TUI-5A5AFF?logo=textualize&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-container-2496ED?logo=docker&logoColor=white)
-![pytest](https://img.shields.io/badge/tests-368%20passing-brightgreen?logo=pytest&logoColor=white)
+![pytest](https://img.shields.io/badge/tests-402%20passing-brightgreen?logo=pytest&logoColor=white)
 
 ## The one rule that shapes everything — ADR-000
 
@@ -26,7 +26,7 @@ deterministic code — never to an LLM's generation.
 
 | Layer | Package | Technologies | Role |
 |---|---|---|---|
-| Deterministic core | `faro.forensics` | Polars, DuckDB, httpx | Ingest, parse, metrics, unsupervised detection, enrichment, evidence packs |
+| Deterministic core | `faro.forensics` | Polars, DuckDB, httpx | Ingest, parse, metrics, pluggable detectors (registry), enrichment, evidence packs |
 | Orchestration | `faro.pipeline`, `faro.workspace` | Python threading, SHA-256 | Pipeline execution, multi-case archive/restore |
 | GenAI agent | `faro.agent` | LangGraph, Claude API, DeepSeek API | Solver-Critic investigation over evidence packs |
 | Reporting | `faro.reporting` | Python, Mermaid | Per-dataset technical + executive reports (gated on agent) |

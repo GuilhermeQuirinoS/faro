@@ -104,6 +104,23 @@ size: 16:9
 
 ---
 
+## Built to Scale — Multi-Attack by Design
+
+**The workflow it fits:** AppSec finds the flaw → *"validate if it was exploited, and the blast radius."*
+The vulnerability arrives **already identified**; FARO validates exploitation forensically.
+
+- Each vulnerability class is a **pluggable detector** (`features → score → cluster → blast_radius`) over a
+  **shared skeleton** (automation signal, robust scoring, union-find clustering)
+- A new attack type = **one `Detector` + one playbook `.md`** — no change to the agent, API, TUI or reports
+- The determinism (ADR-000) is the **contract**, not the bottleneck — the LLM stays the router/synthesizer
+- **Today:** IDOR implemented end-to-end; registry, router and namespaced packs operate at N=1, tested at N=2
+
+| New attack (e.g. SQLi) | New | Reused |
+|---|---|---|
+| features (payload signatures, 500-rate), blast object, playbook | ✅ | union-find, scoring, agent, API, TUI, report |
+
+---
+
 ## Visibility Gaps
 
 | Gap | Impact |

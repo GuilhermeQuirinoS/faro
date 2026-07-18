@@ -5,16 +5,29 @@
 
 ## State machine (nodes, edges, LLM roles)
 
+Detector-aware graph (ADR-015): a deterministic `route` node fans out one Solver–Critic subgraph per
+detector; `correlate` merges results before `compose`. At N=1 (IDOR-only) it is identical to the previous
+linear graph.
+
 ```mermaid
 stateDiagram-v2
     direction LR
 
-    [*] --> triage
+    [*] --> route
+    route --> triage
     triage --> solver
     solver --> critic
     critic --> solver : revisions_required
-    critic --> compose : approved
+    critic --> correlate : approved
+    correlate --> compose
     compose --> [*]
+
+    note right of route
+        <b>route</b>
+        reads detectors_manifest.json
+        DETERMINISTIC — no LLM
+        fan-out per detector (N=1 → idor)
+    end note
 
     note right of triage
         <b>triage</b>
@@ -22,6 +35,12 @@ stateDiagram-v2
         collects evidence summary
         tools: get_case_summary
         get_timeline · get_top_ips
+    end note
+
+    note left of correlate
+        <b>correlate</b>
+        merges per-detector findings
+        N=1 pass-through; N&gt;1 cross-correlate
     end note
 
     note right of solver

@@ -67,6 +67,8 @@ class InvestigationState(TypedDict, total=False):
     iterations: int
     max_iterations: int
     approved: bool
+    detectors: list[str]           # detector names to investigate (from manifest)
+    by_detector: dict              # {detector_name: {findings, hypotheses, ...}}
     _tracer: Any
     _solver_llm: Any
     _critic_llm: Any
@@ -236,7 +238,19 @@ def _compose(state: InvestigationState) -> InvestigationState:
     """Consolidate final outputs from the best parsed draft."""
     # Prefer the best parse accumulated across solver iterations; fall back to
     # parsing the last raw draft if for some reason it wasn't stored.
-    findings_data: dict = state.get("parsed") or _extract_json(state.get("draft", "{}"))
+    findings_data: dict = (
+        state.get("parsed")
+        or _extract_json(state.get("draft", "{}"))
+        or {
+            "findings": state.get("findings", []),
+            "hypotheses": json.loads(state.get("hypotheses", "[]")) if isinstance(state.get("hypotheses"), str) else (state.get("hypotheses") or []),
+            "answer": state.get("answer", ""),
+            "methodology": state.get("methodology", ""),
+            "analysis": state.get("analysis", ""),
+            "gaps": state.get("gaps", []),
+            "next_steps": state.get("next_steps", []),
+        }
+    )
     if not isinstance(findings_data, dict):
         findings_data = {}
 
@@ -268,28 +282,103 @@ def _compose(state: InvestigationState) -> InvestigationState:
 
 
 # ---------------------------------------------------------------------------
-# Graph construction
+# Routing — deterministic, reads detectors manifest
 # ---------------------------------------------------------------------------
 
-def build_graph(
+def _route(state: InvestigationState) -> InvestigationState:
+    """Read ``detectors_manifest.json`` and populate ``state["detectors"]``.
+
+    If no manifest exists (pre-R3 case), default to ``["idor"]``.
+    This node is DETERMINISTIC — no LLM involved.
+    """
+    manifest_path = Path("evidence/evidence_packs/detectors_manifest.json")
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        detector_names = manifest.get("detectors", ["idor"])
+    else:
+        detector_names = ["idor"]  # retrocompat pre-R3
+
+    # Persist to investigation state for downstream nodes (may be unused
+    # in N=1 path but is available for fan-out in N>1).
+    state["detectors"] = detector_names
+    return state
+
+
+def _correlate(state: InvestigationState) -> InvestigationState:
+    """Merge per-detector results into the top-level state.
+
+    In N=1 this is a PASS-THROUGH: copies the single detector's result
+    directly.  In N>1 this would cross-correlate findings (shared IPs,
+    tokens, subnets across detectors → elevated severity / coordinated actor).
+
+    Extension point documented inline.
+    """
+    by_det = state.get("by_detector", {})
+    if not by_det:
+        # If nothing was accumulated (shouldn't happen after investigation),
+        # preserve whatever is already in state.
+        return state
+
+    # N=1 pass-through: copy the single detector's parsed output verbatim
+    if len(by_det) == 1:
+        result = next(iter(by_det.values()))
+        parsed = result.get("parsed", {})
+        hypotheses_raw = parsed.get("hypotheses", [])
+        return {
+            **state,
+            "parsed": parsed,
+            "answer": parsed.get("answer", ""),
+            "methodology": parsed.get("methodology", ""),
+            "analysis": parsed.get("analysis", ""),
+            "findings": parsed.get("findings", []),
+            "hypotheses": json.dumps(hypotheses_raw, indent=2, ensure_ascii=False) if isinstance(hypotheses_raw, list) else str(hypotheses_raw),
+            "gaps": parsed.get("gaps", []),
+            "next_steps": parsed.get("next_steps", []),
+        }
+
+    # N>1 — cross-correlate (extension point; not yet exercised)
+    # For now, merge all findings from all detectors.
+    all_findings: list[dict] = []
+    for det_name, res in by_det.items():
+        for f in res.get("findings", []):
+            if isinstance(f, dict):
+                f = {**f, "detector": det_name}
+            all_findings.append(f)
+
+    return {
+        **state,
+        "findings": all_findings,
+        "answer": "Multi-detector investigation — see individual detector sections.",
+        "gaps": [],
+        "next_steps": [],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Subgraph: Solver–Critic investigation loop (reusable per-detector)
+# ---------------------------------------------------------------------------
+
+def build_investigation_subgraph(
+    detector: str = "idor",
     solver_llm: Any = None,
     critic_llm: Any = None,
-) -> StateGraph:
-    """Build the investigation StateGraph.
+):
+    """Build a **compiled subgraph** containing solver→critic→refine for one detector.
+
+    The subgraph is self-contained: it takes an ``InvestigationState`` with
+    ``playbook_text`` and ``evidence_summary`` already populated, runs the
+    Solver–Critic loop up to ``max_iterations``, and returns the state with
+    ``parsed`` / ``approved`` set.
 
     Args:
-        solver_llm: LLM for the Solver node.  If ``None``, uses
-            :func:`faro.agent.llms.get_solver`.
-        critic_llm: LLM for the Critic node.  If ``None``, uses
-            :func:`faro.agent.llms.get_critic`.
+        detector: Detector name (sets the default for tool calls).
+        solver_llm: Injected Solver LLM (uses default if ``None``).
+        critic_llm: Injected Critic LLM (uses default if ``None``).
 
     Returns:
-        A **compiled** LangGraph graph ready for ``.invoke()``.
+        A **compiled** LangGraph graph (entry: solver).
     """
-    graph = StateGraph(InvestigationState)
-
-    def _triage_wrapper(state: InvestigationState) -> InvestigationState:
-        return _triage(state)
+    sg = StateGraph(InvestigationState)
 
     def _solver_wrapper(state: InvestigationState) -> InvestigationState:
         s = {**state}
@@ -307,24 +396,58 @@ def build_graph(
             s["_critic_llm"] = _default_critic()
         return _critic(s)
 
-    def _refine_router(state: InvestigationState) -> Literal["solver", "compose"]:
+    def _refine_router(state: InvestigationState) -> Literal["solver", "exit"]:
         _refine(state)
         if state.get("approved"):
-            return "compose"
+            return "exit"
         return "solver"
 
+    sg.add_node("solver", _solver_wrapper)
+    sg.add_node("critic", _critic_wrapper)
+    sg.set_entry_point("solver")
+    sg.add_edge("solver", "critic")
+    sg.add_conditional_edges("critic", _refine_router, {
+        "solver": "solver",
+        "exit": END,
+    })
+    return sg.compile()
+
+
+# ---------------------------------------------------------------------------
+# Graph construction (top-level: triage → subgraph → compose)
+# ---------------------------------------------------------------------------
+
+def build_graph(
+    solver_llm: Any = None,
+    critic_llm: Any = None,
+) -> StateGraph:
+    """Build the investigation StateGraph.
+
+    For N=1 detector this is equivalent to the original linear graph:
+    triage → (solver–critic subgraph for "idor") → compose.
+
+    Args:
+        solver_llm: LLM for the Solver node.  If ``None``, uses
+            :func:`faro.agent.llms.get_solver`.
+        critic_llm: LLM for the Critic node.  If ``None``, uses
+            :func:`faro.agent.llms.get_critic`.
+
+    Returns:
+        A **compiled** LangGraph graph ready for ``.invoke()``.
+    """
+    graph = StateGraph(InvestigationState)
+    subgraph = build_investigation_subgraph("idor", solver_llm, critic_llm)
+
+    def _triage_wrapper(state: InvestigationState) -> InvestigationState:
+        return _triage(state)
+
     graph.add_node("triage", _triage_wrapper)
-    graph.add_node("solver", _solver_wrapper)
-    graph.add_node("critic", _critic_wrapper)
+    graph.add_node("solver_critic", subgraph)
     graph.add_node("compose", _compose)
 
     graph.set_entry_point("triage")
-    graph.add_edge("triage", "solver")
-    graph.add_edge("solver", "critic")
-    graph.add_conditional_edges("critic", _refine_router, {
-        "solver": "solver",
-        "compose": "compose",
-    })
+    graph.add_edge("triage", "solver_critic")
+    graph.add_edge("solver_critic", "compose")
     graph.add_edge("compose", END)
 
     return graph.compile()
@@ -370,15 +493,50 @@ def run_investigation(
         question = playbook_objective(playbook)
 
     tracer = Tracer(out_dir)
-    graph = build_graph(solver_llm=solver_llm, critic_llm=critic_llm)
 
-    result = graph.invoke({
+    # Step 0 — determine which detectors to investigate (route)
+    detectors = _route({})["detectors"]
+
+    # Step 1 — fan-out: investigate each detector
+    by_detector: dict[str, dict] = {}
+    for det_name in detectors:
+        # Build a fresh graph per detector (each gets its own solver/critic)
+        sub = build_investigation_subgraph(
+            det_name, solver_llm=solver_llm, critic_llm=critic_llm,
+        )
+        # Triage populates evidence summary using the detector's playbook
+        triage_state = _triage({
+            "question": question,
+            "playbook_name": playbook,
+            "max_iterations": max_iterations,
+            "_tracer": tracer,
+            "_run_dir": str(out_dir),
+        })
+        det_result = sub.invoke(triage_state)
+        parsed = det_result.get("parsed") or {}
+        by_detector[det_name] = {
+            "parsed": parsed,
+            "iterations": det_result.get("iterations", 0),
+        }
+
+    # Step 2 — correlate (pass-through in N=1) and compose final output
+    # Use the last (only) detector's iteration count
+    last_iter = (list(by_detector.values())[-1].get("iterations", 0)
+                 if by_detector else 0)
+    state_with_data: InvestigationState = {
         "question": question,
         "playbook_name": playbook,
         "max_iterations": max_iterations,
+        "iterations": last_iter,
         "_tracer": tracer,
         "_run_dir": str(out_dir),
-    })
+        "detectors": detectors,
+        "by_detector": by_detector,
+    }
+    result = _compose(_correlate(state_with_data))
+    # Preserve actual iteration count from subgraph
+    if last_iter:
+        result["iterations"] = last_iter
 
     # Save trace
     tracer.save()

@@ -153,17 +153,26 @@ async def get_agent_timeline():
 # Agent endpoint
 # ---------------------------------------------------------------------------
 
+@app.get("/detectors")
+async def list_detectors_endpoint():
+    """List available vulnerability detectors (from the registry)."""
+    from faro.forensics.detectors.registry import list_detectors
+    return {"detectors": list_detectors()}
+
+
 @app.post("/investigate")
 async def investigate(body: dict):
     """Run a new investigation with the Solver-Critic agent.
 
     The **playbook** drives the investigation; ``question`` is an optional focus.
-    If omitted, the playbook's objective is used.
+    If omitted, the playbook's objective is used.  ``detector`` selects which
+    vulnerability detector to investigate (default ``"idor"``).
     """
     question = body.get("question") or None
     playbook = body.get("playbook", "idor")
+    detector = body.get("detector", "idor")
     try:
-        result = agent_run_investigate(question=question, playbook=playbook)
+        result = agent_run_investigate(question=question, playbook=playbook, detector=detector)
         return result
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))

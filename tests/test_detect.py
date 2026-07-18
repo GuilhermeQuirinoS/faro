@@ -92,7 +92,8 @@ class TestDeriveSuspiciousTokens:
         """The module must not ship a hard-coded attacker-token list."""
         import faro.forensics.detect as d
         # COMPROMISED_TOKENS is a runtime cache, not a literal answer set.
-        src = (pytest.importorskip("pathlib").Path("src/faro/forensics/detect.py")
+        # The declaration now lives in detectors/idor.py (R1 refactoring).
+        src = (pytest.importorskip("pathlib").Path("src/faro/forensics/detectors/idor.py")
                .read_text(encoding="utf-8"))
         assert "COMPROMISED_TOKENS: set[str] = set()" in src
 

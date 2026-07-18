@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 
 from faro import workspace
 from faro.forensics import detect, ingest, metrics, parse
+from faro.forensics.detectors.registry import applicable_detectors, get_detector
 from faro.forensics.enrich import CachedEnricher
 from faro.forensics.pack import build_evidence_packs
 
@@ -178,17 +179,64 @@ def run_pipeline(
     clean = pl.scan_parquet(CLEAN)
     step("metrics", lambda: metrics.export_all(clean))
 
-    labeled = step("detect", lambda: detect.label_clusters(detect.ip_features(clean)))
-    suspects = sorted(labeled.filter(pl.col("cluster").is_not_null())["source_ip"].to_list())
-    br = detect.blast_radius(clean)
+    # ---- Multi-detector detection step (ADR-016) ----
+    schema = set(clean.collect_schema().names())
+    detector_names = applicable_detectors(schema)
 
+    if not detector_names:
+        _set(state="error", step="detect", error="No applicable detector found for dataset schema")
+        raise RuntimeError(f"No applicable detector found. Schema: {sorted(schema)}")
+
+    import json as _json
+    import shutil as _shutil
+
+    all_labeled: dict[str, pl.DataFrame] = {}
+    all_br: dict[str, dict] = {}
+    all_suspects: list[str] = []
+
+    for det_name in detector_names:
+        det = get_detector(det_name)
+        feats = det.features(clean)
+        scored = det.score(feats)
+        labeled_df = det.cluster(scored)
+        all_labeled[det_name] = labeled_df
+        d_br = det.blast_radius(clean, labeled_df)
+        all_br[det_name] = d_br
+        sus = sorted(labeled_df.filter(pl.col("cluster").is_not_null())["source_ip"].to_list())
+        all_suspects.extend(sus)
+
+    # For single-detector (the current reality), use the IDOR detector as primary.
+    primary_det = detector_names[0]
+    br = all_br[primary_det]
+    labeled = all_labeled[primary_det]
+    suspects = sorted(set(all_suspects))
+
+    # Write detectors manifest
+    manifest = {"detectors": detector_names, "primary": primary_det}
+    (PACKS / "detectors_manifest.json").write_text(
+        _json.dumps(manifest, indent=2), encoding="utf-8")
+
+    # Enrichment MUST run before packs: build_evidence_packs reads the
+    # enrichment cache (evidence/enrichment/{ip}.json) to populate ip_profiles.
+    # Building packs first would emit empty enrichment on a cold cache.
     if enrich:
         step("enrich", lambda: CachedEnricher().enrich_many(
             suspects, out_csv="evidence/enrichment/enrichment_results.csv"))
 
-    packs = step("packs", lambda: build_evidence_packs(raw_csv=csv_path, clean_parquet=CLEAN))
+    # Build evidence packs to root dir (legacy compatibility)
+    root_packs = step("packs", lambda: build_evidence_packs(
+        raw_csv=csv_path, clean_parquet=CLEAN, out_dir=str(PACKS)))
+
+    # Copy packs to namespaced dir per detector (ADR-016) so tools can resolve
+    for det_name in detector_names:
+        ns_out = PACKS / det_name
+        ns_out.mkdir(parents=True, exist_ok=True)
+        for p in root_packs:
+            _shutil.copy2(p, ns_out / p.name)
+
     _render_reports_safe()  # reports reflect this (now active) dataset
 
+    # Validation (ground-truth check for IDOR detector)
     validation = detect.validate_against_known(labeled)
 
     # Archive this dataset's artifacts as a reusable case + activate it.
@@ -204,7 +252,8 @@ def run_pipeline(
         "suspects": suspects,
         "blast_radius": br,
         "tokens_match_ground_truth": validation["tokens_match"],
-        "packs": [str(p) for p in packs],
+        "detectors": detector_names,
+        "packs": [str(p) for p in root_packs],
         "timings_s": timings,
         "total_s": round(time.perf_counter() - t0, 2),
     }

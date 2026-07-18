@@ -20,7 +20,7 @@ Every significant choice, with alternatives considered and the decisive reason f
 | Docs | **Sphinx** + furo + MyST | MkDocs, loose docstrings | Python standard; `autodoc`/`napoleon` from docstrings; Markdown via MyST |
 | Diagrams | **Mermaid** (sphinxcontrib-mermaid) | Graphviz, PlantUML, Excalidraw | Inline in Markdown, diffable, renders in GitHub + Sphinx |
 | Report export | **markdown-it-py** (pure Python) | Marp (npm), Pandoc-only | Zero mandatory external tools; PDF/DOCX optional via Pandoc |
-| Testing | **pytest** | unittest, nose | Standard, fixture-based, 368 tests passing |
+| Testing | **pytest** | unittest, nose | Standard, fixture-based, 402 tests passing |
 
 ## Methodology decisions
 
@@ -64,6 +64,64 @@ Reports are generated as part of the agent run, never before.
 *Alternative:* single-model self-critique or "two models vote." *Why not:* dual-role on one model risks
 confirmation bias; simple voting doesn't actively hunt for gaps. Solver-Critic separation means the
 Critic's only job is to find missing evidence, fallacies, and unsourced claims.
+
+## Multi-vulnerability architecture (ADR-013 – ADR-018)
+
+These decisions generalize FARO from a single-vulnerability (IDOR) analyzer into a **pluggable detector**
+platform, so it fits the real AppSec workflow where a vulnerability arrives *already identified* ("we found
+SQLi — validate whether it was exploited"). The determinism (ADR-000) is the **contract**, not the
+bottleneck: extensibility comes from a pluggable *set* of detectors, not from a fuzzier detector. The LLM
+never becomes the detector — it stays the router and synthesizer over deterministic evidence. Today **one**
+detector (IDOR) is implemented; the seams operate at N=1 and are exercised at N=2 by a fake detector in the
+test suite.
+
+### ADR-013 — pluggable detector registry
+
+*Alternative:* keep `if vuln == "idor"` branching spread across the code. *Why not:* reuse across attack
+types (Challenge Task 3) requires generalizing the deterministic layer, not just the playbooks. Each
+vulnerability class is now a module implementing a `Detector` protocol (`features → score → cluster →
+blast_radius → validate`), registered in `forensics/detectors/registry.py`. *Consequence:* `detect.py`
+became a shim; the IDOR logic lives in `detectors/idor.py` as the first plugin; the shared skeleton
+(automation signal, robust scoring, union-find clustering) lives in `detectors/_shared/`.
+
+### ADR-014 — canonical event schema + normalization adapters
+
+*Alternative:* each detector parses the raw log its own way. *Why not:* separating *where fields come from*
+from *what the detector does with them* lets the shared clustering/scoring skeleton operate on one schema.
+Each detector declares `required_fields`; a `LogAdapter` maps a log format onto the canonical schema
+(`ts, source_ip, principal, action, object, outcome, user_agent`). *Consequence:* the IDOR access-log is
+the first adapter (`adapters/access_log.py`); new log types plug in without touching detectors.
+
+### ADR-015 — agent graph: route → fan-out → correlate → compose
+
+*Alternative:* keep the linear single-playbook graph and run it N times externally. *Why not:* cross-vuln
+correlation (same IP in scraping **and** ATO → coordinated actor) is only possible with a reduce step. A
+deterministic `route` node reads the detectors manifest; the Solver-Critic pair became a reusable subgraph
+instantiated per detector; a `correlate` node merges findings. *Consequence:* at N=1 it is behaviorally
+identical to the old linear graph; adding a detector requires **no** graph change.
+
+### ADR-016 — evidence packs namespaced per detector
+
+*Alternative:* one shared set of packs. *Why not:* two detectors produce different clusters over the same
+dataset; mixing them would break source traceability (ADR-000). Packs are written under
+`evidence/evidence_packs/{detector}/` plus a `detectors_manifest.json`. *Consequence:* tools and reporting
+are detector-aware; the legacy root layout is still written for backward compatibility (`detector="idor"`
+default).
+
+### ADR-017 — explicit Playbook ⇄ Detector contract
+
+*Alternative:* couple playbook and detection implicitly. *Why not:* "swap the playbook" and "swap the
+detector" must move together. Each `Detector` declares its `playbook_name`; a contract test asserts every
+detector has a matching playbook. *Consequence:* a new attack type = one `Detector` implementation + one
+playbook `.md`; the rest (clustering, scoring, agent, API, TUI, report) is reused.
+
+### ADR-018 — ground-truth non-regression as a guardrail
+
+*Alternative:* trust that a structural refactor preserves behavior. *Why not:* the refactor must **move**
+code, not **change** results. The IDOR detector must reproduce the reference ground truth exactly (blast
+radius 10,199; the two clusters' IPs; the four derived tokens). *Consequence:* `validate_against_known`
+became the IDOR plugin's `validate()`; a regression test is the gate — if it breaks after a change, the
+change altered IDOR behavior and must be reverted.
 
 ## Enrichment providers
 

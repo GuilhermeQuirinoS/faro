@@ -147,9 +147,10 @@ class TestInvestigateEndpoint:
         import faro.api.main as m
         captured = {}
 
-        def fake(question=None, playbook="idor"):
+        def fake(question=None, playbook="idor", detector="idor"):
             captured["question"] = question
             captured["playbook"] = playbook
+            captured["detector"] = detector
             return {"findings": [], "hypotheses": "[]", "timeline": "", "answer": ""}
 
         monkeypatch.setattr(m, "agent_run_investigate", fake)

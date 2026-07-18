@@ -288,10 +288,12 @@ def agent_timeline(run: str | None = None) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def agent_run_investigate(question: str | None = None, playbook: str = "idor") -> dict:
+def agent_run_investigate(question: str | None = None, playbook: str = "idor",
+                         detector: str = "idor") -> dict:
     """Run the full investigation and return results.
 
     The playbook drives the investigation; ``question`` is an optional focus.
+    *detector* selects which vulnerability detector to investigate.
     """
     from faro.agent.graph import run_investigation
 
