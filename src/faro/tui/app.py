@@ -73,7 +73,7 @@ class FaroApp(App):
     """FARO forensic TUI cockpit."""
 
     TITLE = "FARO — Forensic Analysis & Reproducible Observatory"
-    SUB_TITLE = "DFIR Investigation Platform"
+    SUB_TITLE = "Lighthouse beacon + forensic magnifier"
 
     BINDINGS = [
         Binding("ctrl+q", "quit", "Quit", show=True, priority=True),
@@ -82,6 +82,11 @@ class FaroApp(App):
     ]
 
     CSS = """
+    /* Logo cyan — #22d3ee from assets/logo_faro.svg */
+    $accent: #22d3ee;
+    $accent-darken-1: #0891b2;
+    $accent-lighten-1: #67e8f9;
+
     TabbedContent { height: 1fr; }
     TabPane { padding: 1; }
     .loading { color: $warning; }
@@ -89,6 +94,7 @@ class FaroApp(App):
     .header { text-style: bold; color: $accent; padding-bottom: 1; }
     .faro-logo { color: $accent; text-style: bold; padding: 1 0 0 0; }
     .faro-brand { color: $accent; text-style: bold; padding: 0 0 1 0; }
+    .faro-sub { color: $accent-lighten-1; padding-bottom: 1; }
     .faro-tagline { color: $text-muted; padding-bottom: 1; }
 
     /* Every screen fills the pane so overflow triggers a scrollbar */

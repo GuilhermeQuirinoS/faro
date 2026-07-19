@@ -45,6 +45,10 @@ class DatasetsScreen(Vertical):
             "Forensic Analysis & Reproducible Observatory", classes="faro-brand"
         )
         yield Static(
+            "(o) Lighthouse beacon + (O) forensic magnifier — illuminating digital evidence",
+            classes="faro-sub",
+        )
+        yield Static(
             "Choose the dataset to investigate — the rest of the cockpit follows "
             "whichever dataset is active here.",
             classes="faro-tagline",
