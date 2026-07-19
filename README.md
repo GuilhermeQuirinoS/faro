@@ -14,7 +14,7 @@ graph-orchestrated **Solver–Critic** GenAI agent — wrapped in a FastAPI back
 ## ⚡ Easy Setup (one command)
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/gquirino/faro/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/GuilhermeQuirinoS/faro/main/install.sh | bash
 ```
 
 **What it does:** clones the repo, installs Docker (if needed), asks for your API keys,

@@ -2,7 +2,7 @@
 # FARO — one-command installer
 #
 # Usage:
-#   curl -sSL https://raw.githubusercontent.com/<user>/<repo>/main/install.sh | bash
+#   curl -sSL https://raw.githubusercontent.com/GuilhermeQuirinoS/faro/main/install.sh | bash
 #
 # Or locally:
 #   chmod +x install.sh && ./install.sh
@@ -39,7 +39,7 @@ if [[ -f "$SCRIPT_DIR/pyproject.toml" ]] && [[ -f "$SCRIPT_DIR/Dockerfile" ]]; t
     ok "Running from existing FARO checkout: $PROJECT_DIR"
 else
     PROJECT_DIR="$HOME/faro"
-    REPO_URL="${FARO_REPO_URL:-https://github.com/gquirino/faro.git}"
+    REPO_URL="${FARO_REPO_URL:-https://github.com/GuilhermeQuirinoS/faro.git}"
     banner "Cloning FARO repository..."
     if [[ -d "$PROJECT_DIR" ]]; then
         warn "$PROJECT_DIR already exists — pulling latest"
