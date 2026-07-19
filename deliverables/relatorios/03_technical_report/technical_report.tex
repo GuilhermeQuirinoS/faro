@@ -174,7 +174,8 @@ H5 & No exploitation & 0.02 & Refuted: 99.7\% blast radius + confirmed compromis
   \node[box,draw=faroamber,fill=faroamber!9,right=of A](B){\textbf{\color{faroamber}Cluster B — test-cred abuse}\\
      5 IPs in \texttt{181.88.192.0/24} (AR)\\ 14{,}698 req \textbullet\ tool-ratio $\approx$35\%\\
      \texttt{TEST-ID-*} + broad token sampling\\ \textbf{2{,}687 invoices}};
-  \node[box,draw=faroblue,fill=faroblue!7,below=10mm of $(A)!0.5!(B)$,text width=7.2cm,align=center](E){%
+  \coordinate (mid) at ($(A)!0.5!(B)$);
+  \node[box,draw=faroblue,fill=faroblue!7,below=12mm of mid,text width=7.2cm,align=center](E){%
      \textbf{\color{faroblue}Endpoint: GET /invoices/search}\\ no server-side object-ownership check (IDOR / BOLA)};
   \draw[ar](A.south)--(E.north west); \draw[ar](B.south)--(E.north east);
   \node[below=5mm of E,text width=7.2cm,align=center,font=\footnotesize\color{faroink}]{%
