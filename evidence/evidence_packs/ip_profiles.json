@@ -18,7 +18,32 @@
         "uses_test_token": false,
         "uses_compromised_token": true
       },
-      "enrichment": {},
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS11814 Distributel Communications Limited",
+          "country": "CA",
+          "city": "Willowdale"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "CA"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
@@ -39,7 +64,32 @@
         "uses_test_token": false,
         "uses_compromised_token": true
       },
-      "enrichment": {},
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS812 Rogers Communications Canada Inc.",
+          "country": "CA",
+          "city": "Toronto"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "CA"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
@@ -60,7 +110,32 @@
         "uses_test_token": false,
         "uses_compromised_token": true
       },
-      "enrichment": {},
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS7922 Comcast Cable Communications, LLC",
+          "country": "US",
+          "city": "Owings Mills"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "US"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
@@ -81,7 +156,32 @@
         "uses_test_token": false,
         "uses_compromised_token": true
       },
-      "enrichment": {},
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS24940 Hetzner Online GmbH",
+          "country": "DE",
+          "city": "Falkenstein"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "DE"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     }
   ],
