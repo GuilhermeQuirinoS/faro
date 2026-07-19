@@ -1,33 +1,33 @@
 {
   "ips": [
     {
-      "ip": "216.58.12.201",
-      "cluster": "A",
-      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "ip": "181.88.192.115",
+      "cluster": "B",
+      "signals": "tool_ratio=0.35 rpm=3 days=61 hrs=24 peers=5 score=11.1",
       "features": {
-        "total_req": 2600,
-        "tool_req": 2600,
-        "tool_ratio": 1.0,
-        "max_req_per_minute": 2,
-        "active_days": 92,
+        "total_req": 2865,
+        "tool_req": 993,
+        "tool_ratio": 0.347,
+        "max_req_per_minute": 3,
+        "active_days": 61,
         "hour_span": 24,
-        "distinct_tokens": 3,
-        "distinct_invoices": 2112,
-        "success_invoices": 1962,
-        "subnet_24": "216.58.12",
-        "uses_test_token": false,
-        "uses_compromised_token": true
+        "distinct_tokens": 31,
+        "distinct_invoices": 1626,
+        "success_invoices": 1422,
+        "subnet_24": "181.88.192",
+        "uses_test_token": true,
+        "uses_compromised_token": false
       },
       "enrichment": {
         "ipinfo": {
           "asn": "",
-          "org": "AS11814 Distributel Communications Limited",
-          "country": "CA",
-          "city": "Willowdale"
+          "org": "AS7303 Telecom Argentina S.A.",
+          "country": "AR",
+          "city": "Buenos Aires"
         },
         "abuseipdb": {
           "abuse_score": 0,
-          "country_code": "CA"
+          "country_code": "AR"
         },
         "greynoise": {
           "classification": "not_observed",
@@ -47,33 +47,33 @@
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
-      "ip": "24.114.60.77",
-      "cluster": "A",
-      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "ip": "181.88.192.16",
+      "cluster": "B",
+      "signals": "tool_ratio=0.35 rpm=3 days=61 hrs=24 peers=5 score=11.2",
       "features": {
-        "total_req": 2600,
-        "tool_req": 2600,
-        "tool_ratio": 1.0,
-        "max_req_per_minute": 2,
-        "active_days": 92,
+        "total_req": 2945,
+        "tool_req": 1035,
+        "tool_ratio": 0.351,
+        "max_req_per_minute": 3,
+        "active_days": 61,
         "hour_span": 24,
-        "distinct_tokens": 3,
-        "distinct_invoices": 2126,
-        "success_invoices": 1976,
-        "subnet_24": "24.114.60",
-        "uses_test_token": false,
-        "uses_compromised_token": true
+        "distinct_tokens": 31,
+        "distinct_invoices": 1633,
+        "success_invoices": 1419,
+        "subnet_24": "181.88.192",
+        "uses_test_token": true,
+        "uses_compromised_token": false
       },
       "enrichment": {
         "ipinfo": {
           "asn": "",
-          "org": "AS812 Rogers Communications Canada Inc.",
-          "country": "CA",
-          "city": "Toronto"
+          "org": "AS7303 Telecom Argentina S.A.",
+          "country": "AR",
+          "city": "Buenos Aires"
         },
         "abuseipdb": {
           "abuse_score": 0,
-          "country_code": "CA"
+          "country_code": "AR"
         },
         "greynoise": {
           "classification": "not_observed",
@@ -93,29 +93,163 @@
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
-      "ip": "73.201.44.9",
-      "cluster": "A",
-      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "ip": "181.88.192.48",
+      "cluster": "B",
+      "signals": "tool_ratio=0.34 rpm=3 days=61 hrs=24 peers=5 score=11.0",
       "features": {
-        "total_req": 2600,
-        "tool_req": 2600,
-        "tool_ratio": 1.0,
+        "total_req": 3010,
+        "tool_req": 1034,
+        "tool_ratio": 0.344,
+        "max_req_per_minute": 3,
+        "active_days": 61,
+        "hour_span": 24,
+        "distinct_tokens": 31,
+        "distinct_invoices": 1679,
+        "success_invoices": 1473,
+        "subnet_24": "181.88.192",
+        "uses_test_token": true,
+        "uses_compromised_token": false
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS7303 Telecom Argentina S.A.",
+          "country": "AR",
+          "city": "Buenos Aires"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "AR"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "181.88.192.59",
+      "cluster": "B",
+      "signals": "tool_ratio=0.35 rpm=3 days=61 hrs=24 peers=5 score=11.2",
+      "features": {
+        "total_req": 2917,
+        "tool_req": 1024,
+        "tool_ratio": 0.351,
+        "max_req_per_minute": 3,
+        "active_days": 61,
+        "hour_span": 24,
+        "distinct_tokens": 31,
+        "distinct_invoices": 1623,
+        "success_invoices": 1416,
+        "subnet_24": "181.88.192",
+        "uses_test_token": true,
+        "uses_compromised_token": false
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS7303 Telecom Argentina S.A.",
+          "country": "AR",
+          "city": "Buenos Aires"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "AR"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {},
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "181.88.192.87",
+      "cluster": "B",
+      "signals": "tool_ratio=0.33 rpm=2 days=61 hrs=24 peers=5 score=10.7",
+      "features": {
+        "total_req": 2961,
+        "tool_req": 988,
+        "tool_ratio": 0.334,
         "max_req_per_minute": 2,
+        "active_days": 61,
+        "hour_span": 24,
+        "distinct_tokens": 31,
+        "distinct_invoices": 1660,
+        "success_invoices": 1445,
+        "subnet_24": "181.88.192",
+        "uses_test_token": true,
+        "uses_compromised_token": false
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS7303 Telecom Argentina S.A.",
+          "country": "AR",
+          "city": "Buenos Aires"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "AR"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 0,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "204.210.158.207",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=4 days=92 hrs=24 peers=1 score=35.0",
+      "features": {
+        "total_req": 12409,
+        "tool_req": 12409,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 4,
         "active_days": 92,
         "hour_span": 24,
-        "distinct_tokens": 3,
-        "distinct_invoices": 2122,
-        "success_invoices": 1987,
-        "subnet_24": "73.201.44",
+        "distinct_tokens": 4,
+        "distinct_invoices": 6481,
+        "success_invoices": 6207,
+        "subnet_24": "204.210.158",
         "uses_test_token": false,
         "uses_compromised_token": true
       },
       "enrichment": {
         "ipinfo": {
           "asn": "",
-          "org": "AS7922 Comcast Cable Communications, LLC",
+          "org": "AS12271 Charter Communications Inc",
           "country": "US",
-          "city": "Owings Mills"
+          "city": "Middletown"
         },
         "abuseipdb": {
           "abuse_score": 0,
@@ -126,7 +260,7 @@
           "noise": false
         },
         "virustotal": {
-          "malicious": 0,
+          "malicious": 1,
           "reputation": 0
         },
         "alienvault": {
@@ -139,40 +273,178 @@
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     },
     {
-      "ip": "88.99.140.6",
+      "ip": "216.21.168.27",
       "cluster": "A",
-      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "signals": "tool_ratio=1.0 rpm=4 days=92 hrs=24 peers=1 score=35.0",
       "features": {
-        "total_req": 2600,
-        "tool_req": 2600,
+        "total_req": 12429,
+        "tool_req": 12429,
         "tool_ratio": 1.0,
-        "max_req_per_minute": 2,
+        "max_req_per_minute": 4,
         "active_days": 92,
         "hour_span": 24,
-        "distinct_tokens": 3,
-        "distinct_invoices": 2135,
-        "success_invoices": 1996,
-        "subnet_24": "88.99.140",
+        "distinct_tokens": 4,
+        "distinct_invoices": 6405,
+        "success_invoices": 6108,
+        "subnet_24": "216.21.168",
         "uses_test_token": false,
         "uses_compromised_token": true
       },
       "enrichment": {
         "ipinfo": {
           "asn": "",
-          "org": "AS24940 Hetzner Online GmbH",
-          "country": "DE",
-          "city": "Falkenstein"
+          "org": "AS16591 Google Fiber Inc.",
+          "country": "US",
+          "city": "Kansas City"
         },
         "abuseipdb": {
           "abuse_score": 0,
-          "country_code": "DE"
+          "country_code": "US"
         },
         "greynoise": {
           "classification": "not_observed",
           "noise": false
         },
         "virustotal": {
-          "malicious": 0,
+          "malicious": 9,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 2,
+          "reputation": 0,
+          "flagged": true
+        },
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "24.163.83.34",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=4 days=92 hrs=24 peers=1 score=35.0",
+      "features": {
+        "total_req": 12244,
+        "tool_req": 12244,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 4,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 4,
+        "distinct_invoices": 6376,
+        "success_invoices": 6082,
+        "subnet_24": "24.163.83",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS11426 Charter Communications Inc",
+          "country": "US",
+          "city": "Knightdale"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "US"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 5,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "73.130.229.200",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=4 days=92 hrs=24 peers=1 score=35.0",
+      "features": {
+        "total_req": 12453,
+        "tool_req": 12453,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 4,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 4,
+        "distinct_invoices": 6441,
+        "success_invoices": 6146,
+        "subnet_24": "73.130.229",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS7922 Comcast Cable Communications, LLC",
+          "country": "US",
+          "city": "Jersey Shore"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "US"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 1,
+          "reputation": 0
+        },
+        "alienvault": {
+          "pulses": 0,
+          "reputation": 0,
+          "flagged": false
+        },
+        "shodan": {}
+      },
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "74.88.210.56",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=4 days=92 hrs=24 peers=1 score=35.0",
+      "features": {
+        "total_req": 12426,
+        "tool_req": 12426,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 4,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 4,
+        "distinct_invoices": 6426,
+        "success_invoices": 6130,
+        "subnet_24": "74.88.210",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {
+        "ipinfo": {
+          "asn": "",
+          "org": "AS6128 Cablevision Systems Corp.",
+          "country": "US",
+          "city": "New York City"
+        },
+        "abuseipdb": {
+          "abuse_score": 0,
+          "country_code": "US"
+        },
+        "greynoise": {
+          "classification": "not_observed",
+          "noise": false
+        },
+        "virustotal": {
+          "malicious": 1,
           "reputation": 0
         },
         "alienvault": {
@@ -185,6 +457,6 @@
       "source": "detect.ip_features + evidence/enrichment/{ip}.json"
     }
   ],
-  "count": 4,
+  "count": 10,
   "source": "detect.ip_features + detect.label_clusters + evidence/enrichment/"
 }

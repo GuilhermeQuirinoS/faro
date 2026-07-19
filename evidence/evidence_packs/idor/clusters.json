@@ -1,27 +1,83 @@
 {
   "cluster_A": {
     "label": "distributed automated scraping (dispersed IPs, compromised tokens)",
-    "ip_count": 4,
+    "ip_count": 5,
     "ips": [
-      "216.58.12.201",
-      "24.114.60.77",
-      "73.201.44.9",
-      "88.99.140.6"
+      "204.210.158.207",
+      "216.21.168.27",
+      "24.163.83.34",
+      "73.130.229.200",
+      "74.88.210.56"
     ],
-    "total_requests": 10400,
+    "total_requests": 61961,
     "tokens": [
-      "ATUSER-ID-driftuser",
-      "ATUSER-ID-ghostbuyer",
-      "ATUSER-ID-siphonuser"
+      "ATUSER-ID-jacintobuyer",
+      "ATUSER-ID-mantecoluser",
+      "ATUSER-ID-marcianobuyer",
+      "ATUSER-ID-mateuser"
     ],
     "temporal": {
-      "first_seen": "2025-10-01 00:16:00",
-      "last_seen": "2025-12-31 23:43:00",
+      "first_seen": "2025-10-01 00:00:00",
+      "last_seen": "2025-12-31 23:57:00",
       "active_days": 92,
       "hour_span": 24,
-      "pattern": "24/7 continuous, 92 active day(s), ~2,600 req/IP across 4 IP(s)"
+      "pattern": "24/7 continuous, 92 active day(s), ~12,392 req/IP across 5 IP(s)"
     },
-    "blast_radius": 4828,
+    "blast_radius": 10181,
+    "source": "detect.label_clusters + detect.blast_radius"
+  },
+  "cluster_B": {
+    "label": "subnet-coordinated credential abuse (test/service tokens)",
+    "ip_count": 5,
+    "ips": [
+      "181.88.192.115",
+      "181.88.192.16",
+      "181.88.192.48",
+      "181.88.192.59",
+      "181.88.192.87"
+    ],
+    "total_requests": 14698,
+    "tokens": [
+      "ATUSER-ID-ambrosebuyer",
+      "ATUSER-ID-amiasbuyer",
+      "ATUSER-ID-angelbuyer",
+      "ATUSER-ID-azielbuyer",
+      "ATUSER-ID-bagsuser",
+      "ATUSER-ID-candyuser",
+      "ATUSER-ID-cleaninguser",
+      "ATUSER-ID-clothinguser",
+      "ATUSER-ID-drinksuser",
+      "ATUSER-ID-elielbuyer",
+      "ATUSER-ID-ermiasbuyer",
+      "ATUSER-ID-gaminguser",
+      "ATUSER-ID-jamesbuyer",
+      "ATUSER-ID-jasonbuyer",
+      "ATUSER-ID-jaxsonbuyer",
+      "ATUSER-ID-johnbuyer",
+      "ATUSER-ID-kyrobuyer",
+      "ATUSER-ID-liambuyer",
+      "ATUSER-ID-nikeuser",
+      "ATUSER-ID-noahbuyer",
+      "ATUSER-ID-partsuser",
+      "ATUSER-ID-sekanibuyer",
+      "ATUSER-ID-shoesuser",
+      "ATUSER-ID-smartphonesuser",
+      "ATUSER-ID-sportsitemsuser",
+      "ATUSER-ID-toolsuser",
+      "ATUSER-ID-toysuser",
+      "ATUSER-ID-williambuyer",
+      "TEST-ID-developuser",
+      "TEST-ID-websectest",
+      "TEST-ID-websecuser"
+    ],
+    "temporal": {
+      "first_seen": "2025-11-01 00:00:00",
+      "last_seen": "2025-12-31 23:42:00",
+      "active_days": 61,
+      "hour_span": 24,
+      "pattern": "24/7 continuous, 61 active day(s), ~2,939 req/IP across 5 IP(s)"
+    },
+    "blast_radius": 2687,
     "source": "detect.label_clusters + detect.blast_radius"
   }
 }

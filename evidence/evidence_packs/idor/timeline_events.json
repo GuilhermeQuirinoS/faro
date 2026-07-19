@@ -1,40 +1,52 @@
 {
   "events": [
     {
+      "date": "2025-10-01",
+      "event": "peak_volume_day",
+      "description": "Peak request day: 57,648 requests",
+      "requests": 57648,
+      "source": "aggregates/temporal_date.parquet"
+    },
+    {
       "date": "2025-10-01 00:00:00",
       "event": "dataset_start",
       "description": "First logged request in the dataset",
       "source": "clean.parquet"
     },
     {
-      "date": "2025-10-01 00:16:00",
+      "date": "2025-10-01 00:00:00",
       "event": "cluster_A_first_seen",
       "description": "First request from Cluster A — distributed automated scraping (dispersed IPs, compromised tokens)",
       "source": "detect.label_clusters"
     },
     {
-      "date": "2025-10-09",
+      "date": "2025-10-02",
       "event": "peak_volume_day",
-      "description": "Peak request day: 472 requests",
-      "requests": 472,
+      "description": "Peak request day: 57,648 requests",
+      "requests": 57648,
       "source": "aggregates/temporal_date.parquet"
     },
     {
-      "date": "2025-10-21",
+      "date": "2025-10-03",
       "event": "peak_volume_day",
-      "description": "Peak request day: 473 requests",
-      "requests": 473,
+      "description": "Peak request day: 57,648 requests",
+      "requests": 57648,
       "source": "aggregates/temporal_date.parquet"
     },
     {
-      "date": "2025-11-12",
-      "event": "peak_volume_day",
-      "description": "Peak request day: 485 requests",
-      "requests": 485,
-      "source": "aggregates/temporal_date.parquet"
+      "date": "2025-11-01 00:00:00",
+      "event": "cluster_B_first_seen",
+      "description": "First request from Cluster B — subnet-coordinated credential abuse (test/service tokens)",
+      "source": "detect.label_clusters"
     },
     {
-      "date": "2025-12-31 23:43:00",
+      "date": "2025-12-31 23:42:00",
+      "event": "cluster_B_last_seen",
+      "description": "Last request from Cluster B",
+      "source": "detect.label_clusters"
+    },
+    {
+      "date": "2025-12-31 23:57:00",
       "event": "cluster_A_last_seen",
       "description": "Last request from Cluster A",
       "source": "detect.label_clusters"
@@ -46,6 +58,6 @@
       "source": "clean.parquet"
     }
   ],
-  "total_events": 7,
+  "total_events": 9,
   "source": "clean.parquet + detect.label_clusters + aggregates/temporal_date.parquet"
 }

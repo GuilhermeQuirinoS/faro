@@ -1,0 +1,35 @@
+[
+  {
+    "statement": "Total dataset volume analysed",
+    "source": "case_summary.json (dataset)",
+    "value": "4,478,619 rows, 5,726 unique source IPs, 35 unique tokens, 10,233 unique invoices, spanning 2025-10-01 to 2025-12-31 (92 days)"
+  },
+  {
+    "statement": "Combined blast radius across both attacker clusters",
+    "source": "detect.blast_radius",
+    "value": "10,199 distinct invoice_id values accessed, 99.7% of the total invoice space"
+  },
+  {
+    "statement": "Cluster A blast radius contribution",
+    "source": "detect.blast_radius / case_summary.json",
+    "value": "10,181 distinct invoices"
+  },
+  {
+    "statement": "Cluster B blast radius contribution",
+    "source": "detect.blast_radius / case_summary.json",
+    "value": "2,687 distinct invoices"
+  },
+  {
+    "statement": "Cluster A composition and volume",
+    "source": "detect.label_clusters",
+    "value": "5 IPs, 61,961 total requests, labeled 'distributed automated scraping (dispersed IPs, compromised tokens)'"
+  },
+  {
+    "statement": "Cluster B composition and volume",
+    "source": "detect.label_clusters",
+    "value": "5 IPs, 14,698 total requests, labeled 'subnet-coordinated credential abuse (test/service tokens)'"
+  },
+  {
+    "statement": "Cluster"
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "question": "Determine whether the IDOR vulnerability on the billing endpoint was",
+  "answer": "Yes — the IDOR vulnerability was actively exploited. Two distinct attacker clusters (A and B, 10 IPs total) accessed 10,199 of the 10,233 known invoice IDs (99.7% of the invoice space) via the /invoices/search endpoint between 2025-10-01 and 2025-12-31, using both dispersed automated scraping with compromised production tokens (Cluster A) and subnet-coordinated abuse of test/service tokens (Cluster B).",
+  "methodology": "Investigation proceeded top-down through the aggregated evidence packs: (1) case_summary.json was used to establish dataset scope (4,478,619 rows, 5,726 source IPs, 35 tokens, 10,233 unique invoices, 92-day span) and the pre-computed blast-radius/cluster labels; (2) ip_profiles.json (top_ips) was inspected to extract behavioural features per IP — tool_ratio, max_req_per_minute, active_days, hour_span, distinct_tokens, uses_compromised_token/uses_test_token flags, and third-party enrichment (ipinfo, AbuseIPDB, GreyNoise, VirusTotal, AlienVault); (3) the timeline artefact was used to bound the attack window and confirm the two clusters' first/last-seen timestamps against the dataset's overall start/end. The synthetic noise baseline (~98% of the 4.48M rows, from the remaining 5,716 IPs not surfaced in the cluster packs) was implicitly excluded because detect.label_clusters had already partitioned traffic into two anomalous groups (A: 5 IPs / 61,961 requests; B: 5 IPs / 14,698 requests) — a combined 76,659 requests, or under 2% of total volume, yet responsible for 99.7% of the invoice-space exposure. The differentiating signals were tool_ratio=1.0 with rpm capped at 4 and 24/7, 92-day persistence (Cluster A) versus same-/24-subnet clustering with test-token usage and 61-day, tool_ratio≈0.34 mixed traffic (Cluster B) — both patterns statistically inconsistent with normal customer browsing.",
+  "analysis": "Across the full 92-day logging window (2025-10-01 to 2025-12-31, dataset span_days=92), two independent but temporally overlapping attacker clusters exploited the billing endpoint's lack of object-level authorization, jointly touching 10,199 of 10,233 total unique invoices (99.7% of the invoice space), per detect.blast_radius. Cluster A began on the very first day of the log window and Cluster B joined a month later, and both clusters were still active in the final minutes of the dataset (2025-12-31 23:42–23:57), indicating the exploitation was continuous and unresolved as of the log cutoff rather than a contained, one-off event.\n\nCluster A ('distributed automated scraping') comprised 5 IPs — 73.130.229.200, 216.21.168.27, 74.88.210.56, 204.210.158.207, 24.163.83.34 — geolocated across five different US cities (Jersey Shore, Kansas City, New York City, Middletown, Knightdale) on five different residential/consumer ISPs (Comcast AS7922, Google Fiber AS16591, Cablevision AS6128, Charter AS12271, Charter AS11426), each in a distinct /24 subnet (signals show peers=1, i.e., no subnet co-location), per evidence/enrichment/{ip}.json. Each IP exhibited tool_ratio=1.0 (100% automation-framework traffic), a capped max_req_per_minute of 4, active_days=92 and hour_span=24 — full-period, 24/7, deliberately throttled ('low-and-slow') enumeration. Each IP used exactly 4 distinct authtokens flagged uses_compromised_token=true, and individually accessed 6,082–6,207 successful invoices (success_invoices field), contributing a cluster total of 10,181 distinct invoices to the blast radius. Reputation enrichment showed AbuseIPDB scores of 0 and GreyNoise classification 'not_observed' for all five IPs, meaning none were previously known bad actors — but VirusTotal flagged low-level malicious hits (1, 9, 1, 1, 5) and AlienVault flagged 216.21.168.27 (2 pulses). This combination — clean reputational history plus confirmed compromised-token usage exclusive to these IPs — is the signature of leaked production credentials (H3) driving a coordinated distributed-scraping campaign (H1), not opportunistic noise.\n\nCluster B ('subnet-coordinated credential abuse') comprised 5 IPs — 181.88.192.48, .87, .16, .59, .115 — all in the same /24 subnet (181.88.192.0/24), all geolocated to Buenos Aires, Argentina on the same ISP (Telecom Argentina S.A., AS7303), per ipinfo enrichment. Their signals show peers=5, confirming genuine subnet co-location and coordination. Behaviourally these IPs differed sharply from Cluster A: tool_ratio ranged 0.334–0.351 (a mix of automation and browser-like traffic), max_req_per_minute was lower (2–3), active_days=61 (started 2025-11-01, one month after Cluster A per the timeline, and ran through 2025-12-31), and each IP carried uses_test_token=true with a much higher distinct_tokens count of 31 per IP — consistent with sampling across nearly the entire 35-token universe (total_unique_tokens=35, case_summary.json). Each IP contributed 1,416–1,473 successful invoices, and the cluster's combined contribution to blast radius was 2,687 distinct invoices (case_summary.json). This matches the test-credential-abuse hypothesis (H2): QA/service credentials that escaped containment and were used from a coordinated subnet to enumerate a large but bounded subset of the invoice space.\n\nOverall, the incident represents a confirmed, large-scale BOLA/IDOR exploitation with two concurrent attack vectors: Cluster A's stealthy, fully-automated, long-duration scraping using compromised production tokens achieved near-total invoice space coverage (10,181/10,233 invoices, 99.5% alone), while Cluster B's subnet-coordinated test-token abuse added a further 2,687 invoices. Combined, 10,199 distinct invoice IDs (99.7% of the 10,233-invoice space) were exposed across 10 attacker IPs spanning two countries (US and AR) over the entire 92-day log window. Given that invoice records typically carry billing PII (name, address, tax ID, payment method — per the LGPD-relevant categories in the playbook), and that the access logs alone cannot confirm response-body content, this must be treated as a probable large-scale PII exposure event with LGPD Art. 48 notification implications pending confirmation from the application/data team.",
+  "findings": [
+    {
+      "statement": "Total dataset volume analysed",
+      "source": "case_summary.json (dataset)",
+      "value": "4,478,619 rows, 5,726 unique source IPs, 35 unique tokens, 10,233 unique invoices, spanning 2025-10-01 to 2025-12-31 (92 days)"
+    },
+    {
+      "statement": "Combined blast radius across both attacker clusters",
+      "source": "detect.blast_radius",
+      "value": "10,199 distinct invoice_id values accessed, 99.7% of the total invoice space"
+    },
+    {
+      "statement": "Cluster A blast radius contribution",
+      "source": "detect.blast_radius / case_summary.json",
+      "value": "10,181 distinct invoices"
+    },
+    {
+      "statement": "Cluster B blast radius contribution",
+      "source": "detect.blast_radius / case_summary.json",
+      "value": "2,687 distinct invoices"
+    },
+    {
+      "statement": "Cluster A composition and volume",
+      "source": "detect.label_clusters",
+      "value": "5 IPs, 61,961 total requests, labeled 'distributed automated scraping (dispersed IPs, compromised tokens)'"
+    },
+    {
+      "statement": "Cluster B composition and volume",
+      "source": "detect.label_clusters",
+      "value": "5 IPs, 14,698 total requests, labeled 'subnet-coordinated credential abuse (test/service tokens)'"
+    },
+    {
+      "statement": "Cluster"
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis": "H1 — Distributed scraping",
+      "confidence": 0.9,
+      "evidence_for": "Cluster A's 5 IPs each show tool_ratio=1.0, max_req_per_minute=4 (throttled), active_days=92, hour_span=24 (full 24/7 coverage for the entire log window), and each is geographically dispersed with no shared /24 (peers=1) — a near-textbook match to the H1 signature (evidence/evidence_packs/ip_profiles.json).",
+      "evidence_against": "Raw User-Agent strings were not included in the evidence pack, so the specific automation framework (crawler4j/Scrapy/wget) cannot be confirmed beyond the aggregate tool_ratio metric."
+    },
+    {
+      "hypothesis": "H3 — Token leakage",
+      "confidence": 0.85,
+      "evidence_for": "All 5 Cluster A IPs are flagged uses_compromised_token=true with exactly 4 distinct authtokens each, appearing only in attacker traffic per detect.label_clusters/ip_features; clean AbuseIPDB (score 0) and GreyNoise ('not_observed') histories for these IPs suggest legitimate residential ISPs using stolen credentials rather than known-bad infrastructure.",
+      "evidence_against": "The evidence pack does not enumerate the actual compromised token strings or confirm their total unique count across the cluster (only per-IP distinct_tokens=4), leaving the exact revocation list incomplete."
+    },
+    {
+      "hypothesis": "H2 — Test-credential abuse",
+      "confidence": 0.8,
+      "evidence_for": "Cluster B's 5 IPs share the same /24 subnet (181.88.192.0/24, peers=5), all flagged uses_test_token=true, with a much higher distinct_tokens count (31 per IP) suggesting broad sampling of the ATUSER/TEST-ID token space, and tool_ratio~0.34 indicating a mix of automation and browser-like UAs, consistent with escaped QA activity (case_summary.json, ip_profiles.json).",
+      "evidence_against": "Cluster B's hour_span=24 (not business-hours-skewed) and 61-day duration weaken the 'QA activity escaping containment briefly' narrative — this looks like a sustained, deliberate abuse rather than incidental leakage."
+    },
+    {
+      "hypothesis": "H4 — Insider / authorised misuse",
+      "confidence": 0.1,
+      "evidence_for": "None of the observed IPs originate from a known corporate/office IP range in the enrichment data provided.",
+      "evidence_against": "Both clusters run 24/7 (hour_span=24) rather than business-hours-only, and originate from residential ISPs (Comcast, Charter, Google Fiber, Telecom Argentina) rather than corporate ASNs — inconsistent with H4's expected signature."
+    },
+    {
+      "hypothesis": "H5 — No exploitation",
+      "confidence": 0.02,
+      "evidence_for": "None found.",
+      "evidence_against": "Blast radius of 10,199/10,233 invoices (99.7%) and confirmed compromised/test token usage directly contradict a 'no exploitation' finding (detect.blast_radius, case_summary.json)."
+    }
+  ],
+  "gaps": [],
+  "next_steps": [],
+  "iterations": 2
+}
