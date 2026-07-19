@@ -11,23 +11,50 @@ graph-orchestrated **Solver–Critic** GenAI agent — wrapped in a FastAPI back
 
 </div>
 
-## ⚡ Easy Setup (one command)
+## ⚡ Easy Setup
+
+### 🐧 Linux (one command)
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/GuilhermeQuirinoS/faro/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/GuilhermeQuirinoS/faro/main/quick-setup/linux/install.sh | bash
 ```
 
-**What it does:** clones the repo, installs Docker (if needed), asks for your API keys,
-creates `.env`, sets up directories, installs the Python package — **ready in under a minute.**
+### 🍎 macOS
 
 ```bash
-./start.sh           # start the platform (API → http://localhost:8000)
-./stop.sh            # stop the platform
-./start.sh --tui     # start + launch the TUI cockpit
+curl -sSL https://raw.githubusercontent.com/GuilhermeQuirinoS/faro/main/quick-setup/macos/install.sh | bash
 ```
 
-> **Requirements:** Docker & Docker Compose (the script installs them on Linux).  
-> API keys are optional — the deterministic engine runs without them; only the AI agent needs LLM keys.
+### 🪟 Windows (PowerShell)
+
+```powershell
+git clone https://github.com/GuilhermeQuirinoS/faro.git
+cd faro
+.\quick-setup\windows\install.ps1
+```
+
+---
+
+**What the installer does:** clones the repo, installs Docker (if needed),
+asks for your API keys, creates `.env`, sets up directories, installs the
+Python package — **ready in under a minute.**
+
+```bash
+# Linux / macOS:
+./quick-setup/<os>/start.sh           # start the API (→ http://localhost:8000)
+./quick-setup/<os>/stop.sh            # stop the platform
+./quick-setup/<os>/start.sh --tui     # start + launch the TUI cockpit
+
+# Windows:
+.\quick-setup\windows\start.ps1              # start the API
+.\quick-setup\windows\stop.ps1               # stop the platform
+.\quick-setup\windows\start.ps1 -Tui         # start + TUI cockpit
+```
+
+> 📖 See **[quick-setup/README.md](quick-setup/README.md)** for detailed per-platform instructions.
+>
+> **Requirements:** Docker & Docker Compose. API keys are optional — the
+> deterministic engine runs without them; only the AI agent needs LLM keys.
 
 <details>
 <summary><b>Manual setup (without the script)</b></summary>
