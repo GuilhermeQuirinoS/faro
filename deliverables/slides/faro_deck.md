@@ -37,7 +37,7 @@ size: 16:9
 ## FARO Architecture
 
 <!-- Use the system architecture diagram -->
-![Architecture](../diagrams/system_architecture.md)
+![Architecture](../arquitetura_faro/diagramas/system_architecture.md)
 
 **Layers:** Core (forensics) → Agent (LangGraph) → API (FastAPI) → TUI (Textual)
 

@@ -7,8 +7,6 @@ over HTTP from the FARO API gateway.
 
 from __future__ import annotations
 
-from typing import Any
-
 from faro.api.client import FaroClient
 from faro.api.schemas import CaseSummary, MetricTable
 
@@ -16,32 +14,33 @@ from faro.api.schemas import CaseSummary, MetricTable
 class TUIClient:
     """Async-first API client for the Textual TUI.
 
-    Wraps :class:`FaroClient` with an in-memory read cache so repeated
-    navigation between screens doesn't re-fetch the same data.
+    Wraps :class:`FaroClient`.  Every read method fetches fresh data from the
+    API on every call — localhost latency is negligible and stale data on tab
+    switches is confusing.  The only state tracked is the dataset switch
+    flag used by the TUI to know when to refresh.
     """
 
     def __init__(self, base_url: str | None = None) -> None:
         self._client = FaroClient(base_url=base_url)
-        self._cache: dict[str, Any] = {}
 
     # ------------------------------------------------------------------
-    # Cached read methods
+    # Read methods (always fresh from API)
     # ------------------------------------------------------------------
 
     async def case_summary(self) -> CaseSummary:
-        return await self._cached("case_summary", self._client.case_summary_async)
+        return await self._client.case_summary_async()
 
     async def metrics(self, name: str) -> MetricTable:
-        return await self._cached(f"metrics:{name}", lambda: self._client.metrics_async(name))
+        return await self._client.metrics_async(name)
 
     async def packs(self) -> list[str]:
-        return await self._cached("packs", self._client.packs_async)
+        return await self._client.packs_async()
 
     async def suspects(self) -> list[str]:
-        return await self._cached("suspects", self._client.suspects_async)
+        return await self._client.suspects_async()
 
     async def enrichment(self, ip: str) -> dict:
-        return await self._cached(f"enrichment:{ip}", lambda: self._client.enrichment_async(ip))
+        return await self._client.enrichment_async(ip)
 
     async def agent_findings(self) -> dict:
         return await self._client.agent_findings_async()
@@ -53,7 +52,7 @@ class TUIClient:
         return await self._client.agent_timeline_async()
 
     # ------------------------------------------------------------------
-    # Mutating / uncached
+    # Mutating
     # ------------------------------------------------------------------
 
     async def health(self) -> dict:
@@ -79,21 +78,7 @@ class TUIClient:
 
     async def pipeline_run(self, csv_path: str | None = None, *, force: bool = False,
                            enrich: bool = False) -> dict:
-        self.clear_cache()  # new/switched dataset invalidates cached reads
         return await self._client.pipeline_run_async(csv_path, force=force, enrich=enrich)
 
     async def activate_dataset(self, case_id: str) -> dict:
-        self.clear_cache()
         return await self._client.activate_dataset_async(case_id)
-
-    def clear_cache(self) -> None:
-        self._cache.clear()
-
-    # ------------------------------------------------------------------
-    # Internal
-    # ------------------------------------------------------------------
-
-    async def _cached(self, key: str, fetcher: Any) -> Any:
-        if key not in self._cache:
-            self._cache[key] = await fetcher()
-        return self._cache[key]

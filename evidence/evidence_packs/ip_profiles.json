@@ -1,0 +1,90 @@
+{
+  "ips": [
+    {
+      "ip": "216.58.12.201",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "features": {
+        "total_req": 2600,
+        "tool_req": 2600,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 2,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 3,
+        "distinct_invoices": 2112,
+        "success_invoices": 1962,
+        "subnet_24": "216.58.12",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {},
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "24.114.60.77",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "features": {
+        "total_req": 2600,
+        "tool_req": 2600,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 2,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 3,
+        "distinct_invoices": 2126,
+        "success_invoices": 1976,
+        "subnet_24": "24.114.60",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {},
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "73.201.44.9",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "features": {
+        "total_req": 2600,
+        "tool_req": 2600,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 2,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 3,
+        "distinct_invoices": 2122,
+        "success_invoices": 1987,
+        "subnet_24": "73.201.44",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {},
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    },
+    {
+      "ip": "88.99.140.6",
+      "cluster": "A",
+      "signals": "tool_ratio=1.0 rpm=2 days=92 hrs=24 peers=1 score=13.1",
+      "features": {
+        "total_req": 2600,
+        "tool_req": 2600,
+        "tool_ratio": 1.0,
+        "max_req_per_minute": 2,
+        "active_days": 92,
+        "hour_span": 24,
+        "distinct_tokens": 3,
+        "distinct_invoices": 2135,
+        "success_invoices": 1996,
+        "subnet_24": "88.99.140",
+        "uses_test_token": false,
+        "uses_compromised_token": true
+      },
+      "enrichment": {},
+      "source": "detect.ip_features + evidence/enrichment/{ip}.json"
+    }
+  ],
+  "count": 4,
+  "source": "detect.ip_features + detect.label_clusters + evidence/enrichment/"
+}

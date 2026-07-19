@@ -12,13 +12,15 @@ Pure API client (ADR-006): everything goes through the FARO API.
 from __future__ import annotations
 
 import asyncio
+import time
 
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Checkbox, Input, Label, ListItem, ListView, RichLog, Static
+from textual.widgets import (
+    Button, Checkbox, Input, Label, ListItem, ListView, ProgressBar, RichLog, Static,
+)
 
 from faro.tui.api_client import TUIClient
 
-# Pretty ANSI-shadow banner (rendered in the accent colour via CSS .faro-logo).
 PRETTY_LOGO = r"""
 ███████╗ █████╗ ██████╗  ██████╗
 ██╔════╝██╔══██╗██╔══██╗██╔═══██╗
@@ -52,17 +54,24 @@ class DatasetsScreen(Vertical):
         with Horizontal(id="ds-opts"):
             yield Checkbox("Force reprocess", id="ds-force")
             yield Checkbox("Enrich (network)", id="ds-enrich")
-            yield Button("▶ Process / Activate selected", id="ds-run", variant="primary")
+            yield Button(
+                "▶ Process / Activate selected", id="ds-run", variant="primary",
+                tooltip="Run the pipeline on the highlighted dataset, or activate it "
+                        "if already processed."
+            )
+        yield ProgressBar(id="ds-progress", show_eta=False)
+        yield Label("", id="ds-elapsed", classes="elapsed")
         yield Label("", id="ds-status")
         yield Label("Advanced — custom CSV path on the server (overrides the selection above):")
         yield Input(placeholder="data/raw/other.csv", id="ds-path")
         yield RichLog(id="ds-log", highlight=True, markup=True)
 
     async def on_mount(self) -> None:
+        self.query_one("#ds-progress", ProgressBar).display = False
+        self.query_one("#ds-elapsed", Label).display = False
         await self._refresh()
 
     async def refresh_data(self) -> None:
-        """Re-list datasets (called when this tab is activated)."""
         await self._refresh()
 
     async def _refresh(self) -> None:
@@ -102,7 +111,6 @@ class DatasetsScreen(Vertical):
         force = self.query_one("#ds-force", Checkbox).value
         enrich = self.query_one("#ds-enrich", Checkbox).value
 
-        # Selection wins; a typed path is an explicit override; never default.
         if meta and not manual:
             if meta["processed"] and not force:
                 if meta["active"]:
@@ -120,30 +128,59 @@ class DatasetsScreen(Vertical):
     async def _process(self, path: str | None, force: bool, enrich: bool) -> None:
         status = self.query_one("#ds-status", Label)
         log = self.query_one("#ds-log", RichLog)
-        status.update(f"[bold]Submitting {path or '(default)'}…[/bold]")
+        progress = self.query_one("#ds-progress", ProgressBar)
+        elapsed_lbl = self.query_one("#ds-elapsed", Label)
+
+        status.update(f"[bold]⏳ Submitting {path or '(default)'}…[/bold]")
+        progress.display = True
+        elapsed_lbl.display = True
+        t0 = time.monotonic()
+
         try:
             r = await self.client.pipeline_run(path, force=force, enrich=enrich)
-            log.write(f"[dim]run:[/dim] {r}")
-            st: dict = {}
-            for _ in range(180):  # a fresh run of a large CSV can take a minute+
+            log.write(f"[dim]Submitted:[/dim] {r}")
+
+            # Poll pipeline status with progress bar animation
+            for _ in range(180):  # ~6 min max
                 st = await self.client.pipeline_status()
-                state = st.get("state")
-                status.update(f"[bold]Pipeline: {state}[/bold] — {st.get('step', '')}")
-                if state in ("done", "reused", "adopted", "skipped", "error", "idle"):
-                    if state == "error":
-                        log.write(f"[error]{st.get('error')}[/error]")
+                state = st.get("state", "?")
+                step = st.get("step", "")
+                elapsed = int(time.monotonic() - t0)
+
+                # Update progress bar (indeterminate — animate by advancing)
+                progress.advance(1)
+                elapsed_lbl.update(f"⏱ {elapsed}s — {step or state}")
+
+                if state in ("done", "reused", "adopted", "skipped"):
+                    progress.update(total=1)
+                    progress.advance(1)
+                    status.update(f"[green]✅ Done — {st.get('active_case', '')}[/green]")
+                    elapsed_lbl.update(f"⏱ {elapsed}s — complete")
+                    break
+                if state == "error":
+                    status.update(f"[error]❌ Pipeline error[/error]")
+                    log.write(f"[error]{st.get('error', 'unknown')}[/error]")
+                    elapsed_lbl.update(f"⏱ {elapsed}s — failed")
+                    break
+                if state == "idle" and _ > 3:
+                    status.update("[yellow]⚠ Pipeline appears idle — may have finished[/yellow]")
                     break
                 await asyncio.sleep(2)
+
             await self._refresh()
-            status.update(f"[green]Done — active case: {st.get('active_case')}[/green]")
         except Exception as exc:
-            status.update(f"[error]{type(exc).__name__}: {exc}[/error]")
+            status.update(f"[error]❌ {type(exc).__name__}: {exc}[/error]")
+        finally:
+            progress.display = False
+            # Keep elapsed visible for a moment so user can read it
+            await asyncio.sleep(2)
+            elapsed_lbl.display = False
 
     async def _activate(self, case_id: str, name: str) -> None:
         status = self.query_one("#ds-status", Label)
         try:
             await self.client.activate_dataset(case_id)
             await self._refresh()
-            status.update(f"[green]Activated: {name} ({case_id})[/green]")
+            status.update(f"[green]✅ Activated: {name} ({case_id})[/green]")
         except Exception as exc:
-            status.update(f"[error]{type(exc).__name__}: {exc}[/error]")
+            status.update(f"[error]❌ {type(exc).__name__}: {exc}[/error]")

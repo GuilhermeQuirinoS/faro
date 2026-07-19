@@ -1,0 +1,51 @@
+{
+  "events": [
+    {
+      "date": "2025-10-01 00:00:00",
+      "event": "dataset_start",
+      "description": "First logged request in the dataset",
+      "source": "clean.parquet"
+    },
+    {
+      "date": "2025-10-01 00:16:00",
+      "event": "cluster_A_first_seen",
+      "description": "First request from Cluster A — distributed automated scraping (dispersed IPs, compromised tokens)",
+      "source": "detect.label_clusters"
+    },
+    {
+      "date": "2025-10-09",
+      "event": "peak_volume_day",
+      "description": "Peak request day: 472 requests",
+      "requests": 472,
+      "source": "aggregates/temporal_date.parquet"
+    },
+    {
+      "date": "2025-10-21",
+      "event": "peak_volume_day",
+      "description": "Peak request day: 473 requests",
+      "requests": 473,
+      "source": "aggregates/temporal_date.parquet"
+    },
+    {
+      "date": "2025-11-12",
+      "event": "peak_volume_day",
+      "description": "Peak request day: 485 requests",
+      "requests": 485,
+      "source": "aggregates/temporal_date.parquet"
+    },
+    {
+      "date": "2025-12-31 23:43:00",
+      "event": "cluster_A_last_seen",
+      "description": "Last request from Cluster A",
+      "source": "detect.label_clusters"
+    },
+    {
+      "date": "2025-12-31 23:59:00",
+      "event": "dataset_end",
+      "description": "Last logged request in the dataset (log window closes)",
+      "source": "clean.parquet"
+    }
+  ],
+  "total_events": 7,
+  "source": "clean.parquet + detect.label_clusters + aggregates/temporal_date.parquet"
+}

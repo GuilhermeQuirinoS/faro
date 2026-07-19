@@ -1,0 +1,314 @@
+% =====================================================================
+%  FARO — Technical Forensic Report (Task 4b)
+%  Digital Forensics Technical Challenge submission — Guilherme Quirino
+%  Self-contained: upload this folder to Overleaf and compile (pdfLaTeX).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+
+% ---- palette ----
+\definecolor{faroink}{HTML}{1F2937}
+\definecolor{faroblue}{HTML}{1D4ED8}
+\definecolor{faroteal}{HTML}{0D9488}
+\definecolor{farored}{HTML}{B91C1C}
+\definecolor{faroamber}{HTML}{B45309}
+\definecolor{farolight}{HTML}{F1F5F9}
+\definecolor{faroline}{HTML}{CBD5E1}
+\definecolor{farogray}{HTML}{64748B}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\arrayrulecolor{faroline}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.18}
+
+\titleformat{\section}{\large\bfseries\color{faroink}}{\thesection.\ }{0.4em}{}[\vspace{-5pt}\textcolor{faroblue}{\rule{\linewidth}{1.1pt}}]
+\titleformat{\subsection}{\normalsize\bfseries\color{faroblue}}{\thesubsection\ }{0.4em}{}
+\titlespacing{\section}{0pt}{12pt}{5pt}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{faroline}\hrule}
+\fancyhead[L]{\footnotesize\color{faroink}FARO — Technical Forensic Report}
+\fancyhead[R]{\footnotesize\color{faroink}IDOR / Billing Endpoint}
+\fancyfoot[C]{\footnotesize\color{faroink}\thepage}
+
+\newcommand{\keybox}[1]{%
+  \begin{center}\begin{tikzpicture}
+    \node[draw=faroblue,line width=0.9pt,rounded corners=3pt,fill=farolight,
+          inner sep=9pt,text width=0.95\linewidth,align=left]{#1};
+  \end{tikzpicture}\end{center}}
+\newcommand{\crit}[1]{\textbf{\color{farored}#1}}
+
+\begin{document}
+
+% ===================== TITLE =====================
+\begin{titlepage}
+\vspace*{2cm}
+\textcolor{faroblue}{\rule{\linewidth}{2pt}}\\[8pt]
+{\color{faroink}\bfseries\Huge Technical Forensic Report}\\[10pt]
+{\color{faroblue}\bfseries\LARGE IDOR Exploitation of the Billing Search Endpoint}\\[6pt]
+{\color{faroink}\Large Hypotheses tested \textbullet\ timeline \textbullet\ methodology \textbullet\ findings \textbullet\ conclusions \textbullet\ recommendations}\\[10pt]
+\textcolor{faroline}{\rule{\linewidth}{1pt}}
+\vfill
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}L@{}}
+\textbf{Case ID} & \texttt{three\_months\_2025\_db95ea38}\\
+\textbf{Evidence file} & \texttt{data/raw/three\_months\_2025.csv}\\
+\textbf{SHA-256} & \texttt{db95ea3855eaab29\ldots} (full digest in the integrity manifest)\\
+\textbf{Volume} & 4{,}478{,}619 rows \textbullet\ 5{,}726 unique source IPs \textbullet\ 10{,}233 invoice IDs\\
+\textbf{Window} & 2025-10-01 $\rightarrow$ 2025-12-31 (92 days)\\
+\textbf{Endpoint} & \texttt{GET /invoices/search?invoice\_id\&site\_id\&authtoken}\\
+\textbf{Author} & Guilherme Quirino — Digital Forensics Technical Challenge submission\\
+\end{tabularx}
+\vspace{6pt}\\
+{\footnotesize\color{farogray}Every quantitative value in this report is produced by deterministic code
+(ADR-000) and is reproducible from the raw CSV via \texttt{faro.pipeline.run\_pipeline()}.}
+\vspace{1cm}
+\end{titlepage}
+
+\tableofcontents
+\vspace{6pt}\textcolor{faroline}{\rule{\linewidth}{0.6pt}}
+
+% ===================== 1. OVERVIEW =====================
+\section{Case overview}
+Between \textbf{2025-10-01} and \textbf{2025-12-31} (92 days) the billing endpoint
+\texttt{GET /invoices/search} was subjected to unauthorised enumeration by \textbf{two distinct attacker
+groups}. The dataset holds \textbf{4{,}478{,}619 requests} from \textbf{5{,}726 unique source IPs} across
+\textbf{10{,}233 invoice IDs}. Of those, \textbf{10{,}199 invoices (99.7\%)} were successfully accessed by
+attacker-controlled IPs — virtually the entire invoice space. The attacker signal ($\sim$76{,}659 requests,
+under 2\% of total volume) sits atop a large baseline of uniform traffic; unsupervised detection separated
+the two.
+
+\keybox{\crit{Verdict:} the IDOR was \textbf{actively exploited}. Two clusters (A and B, 10 IPs) accessed
+\textbf{10{,}199 / 10{,}233} invoices (99.7\%) via \texttt{/invoices/search} across the full window, using
+(A)~dispersed automated scraping with \textbf{compromised production tokens} and (B)~subnet-coordinated
+abuse of \textbf{test/service tokens}. Both were still active at the log cutoff.}
+
+% ===================== 2. METHODOLOGY =====================
+\section{Methodology (preservation, integrity, analysis, interpretation)}
+FARO applies a fixed, reproducible method aligned with \textbf{NIST SP~800-86} and \textbf{ISO/IEC~27037/27042}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Preservation \& integrity} — the raw CSV is SHA-256 hashed and recorded before analysis;
+        the \texttt{timestamp} is parsed with the correct \texttt{\%Y-\%d-\%m} layout (the ``date trap'',
+        \S\ref{sec:timeline}); processing is streaming so the raw file is never fully loaded.
+  \item \textbf{Deterministic aggregation} — Polars streaming + DuckDB compute every metric exactly.
+  \item \textbf{Unsupervised detection} — suspicious tokens are derived (tool-ratio $\geq 0.5$), IPs are
+        anomaly-scored, and clusters emerge from connected components (shared /24 \emph{or} shared
+        suspicious token). \textbf{Nothing about this attack is hard-coded.}
+  \item \textbf{Evidence packaging (ADR-000)} — compact JSON packs are the \emph{only} input the AI agent
+        sees; each figure carries a \texttt{source} pointer.
+  \item \textbf{Interpretation (Solver--Critic)} — Claude reasons and cites; DeepSeek reviews for unsourced
+        claims and gaps before the report is composed.
+\end{enumerate}
+
+% ===================== 3. TIMELINE =====================
+\section{Technical timeline}\label{sec:timeline}
+\begin{center}\begin{tikzpicture}[x=1.05cm,y=1cm]
+  % axis
+  \draw[faroline,line width=1pt](0,0)--(12,0);
+  \foreach \x/\lbl in {0/{Oct 1},4/{Nov 1},8/{Dec 1},11.7/{Dec 31}}{
+     \draw[faroline](\x,0.12)--(\x,-0.12); \node[below,font=\footnotesize\color{faroink}]at(\x,-0.16){\lbl};}
+  % Cluster A bar (whole window)
+  \node[fill=farored!12,draw=farored,line width=0.7pt,rounded corners=2pt,
+        minimum height=0.55cm,text width=11.4cm,align=center,font=\footnotesize]
+        at(5.85,1.0){Cluster~A — distributed automated scraping (92 days, 24/7, low-and-slow)};
+  % Cluster B bar (Nov 1 -> Dec 31)
+  \node[fill=faroamber!14,draw=faroamber,line width=0.7pt,rounded corners=2pt,
+        minimum height=0.55cm,text width=7.4cm,align=center,font=\footnotesize]
+        at(7.9,1.8){Cluster~B — subnet-coordinated test-cred abuse (61 days)};
+  % milestones
+  \node[circle,fill=faroblue,inner sep=1.6pt]at(0,0){}; \node[above,font=\scriptsize\color{faroblue}]at(0,0.15){first request};
+  \node[circle,fill=faroblue,inner sep=1.6pt]at(11.7,0){}; \node[above,font=\scriptsize\color{faroblue}]at(11.6,0.15){cutoff (still active)};
+  \node[circle,fill=faroamber,inner sep=1.6pt]at(4,0){}; \node[below,font=\scriptsize\color{faroamber}]at(4,-0.5){B joins};
+\end{tikzpicture}\end{center}
+
+Cluster~A began on the first day of the log window and Cluster~B joined one month later; both were active in
+the final minutes of the dataset (2025-12-31 23:42--23:57), indicating exploitation was \textbf{continuous and
+unresolved} at the cutoff, not a contained one-off event. Peak volume days reached $\sim$57{,}648 requests.
+
+% ===================== 4. HYPOTHESES =====================
+\section{Hypotheses tested}
+Each initial hypothesis was scored against the evidence packs. Verdicts:
+
+\begin{longtable}{@{}p{0.6cm} p{3.3cm} p{1.6cm} L@{}}
+\toprule
+\textbf{\#} & \textbf{Hypothesis} & \textbf{Confidence} & \textbf{Basis}\\
+\midrule
+\endhead
+H1 & Distributed scraping & \crit{0.90} & Cluster~A: 5 dispersed IPs, tool-ratio $=1.0$, rpm capped at 4, 24/7 across 92 days.\\
+H2 & Test-credential abuse & 0.80 & Cluster~B: same /24 (peers$=5$), \texttt{TEST-ID-*}, broad token sampling (31/IP).\\
+H3 & Token leakage & 0.85 & Cluster~A used 4 production tokens exclusive to it; clean prior reputation — signature of leaked credentials.\\
+H4 & Insider / authorised misuse & 0.10 & Residential ISPs, 24/7 (not business hours), no corporate range — weak.\\
+H5 & No exploitation & 0.02 & Refuted: 99.7\% blast radius + confirmed compromised/test tokens.\\
+\bottomrule
+\end{longtable}
+\emph{Confirmed:} H1, H3 (Cluster~A) and H2 (Cluster~B). \emph{Refuted:} H5. \emph{Weak/unsupported:} H4.
+
+% ===================== 5. FINDINGS =====================
+\section{Findings with evidence}
+
+\subsection{Attack architecture (two clusters)}
+\begin{center}\begin{tikzpicture}[node distance=6mm and 10mm,font=\footnotesize,
+   box/.style={draw,line width=0.7pt,rounded corners=2pt,text width=5.3cm,align=left,inner sep=6pt},
+   ar/.style={-{Stealth[length=2.6mm]},farogray,line width=0.7pt}]
+  \node[box,draw=farored,fill=farored!7](A){\textbf{\color{farored}Cluster A — distributed scraping}\\
+     5 US IPs, distinct /24s \textbullet\ 61{,}961 req\\ tool-ratio 100\% (crawler4j/Scrapy/wget)\\
+     4 compromised \texttt{ATUSER} tokens\\ \textbf{10{,}181 invoices}};
+  \node[box,draw=faroamber,fill=faroamber!9,right=of A](B){\textbf{\color{faroamber}Cluster B — test-cred abuse}\\
+     5 IPs in \texttt{181.88.192.0/24} (AR)\\ 14{,}698 req \textbullet\ tool-ratio $\approx$35\%\\
+     \texttt{TEST-ID-*} + broad token sampling\\ \textbf{2{,}687 invoices}};
+  \node[box,draw=faroblue,fill=faroblue!7,below=10mm of $(A)!0.5!(B)$,text width=7.2cm,align=center](E){%
+     \textbf{\color{faroblue}Endpoint: GET /invoices/search}\\ no server-side object-ownership check (IDOR / BOLA)};
+  \draw[ar](A.south)--(E.north west); \draw[ar](B.south)--(E.north east);
+  \node[below=5mm of E,text width=7.2cm,align=center,font=\footnotesize\color{faroink}]{%
+     \textbf{Combined blast radius: 10{,}199 / 10{,}233 invoices (99.7\%)}};
+\end{tikzpicture}\end{center}
+
+\subsection{Cluster A — distributed automated scraping (compromised production tokens)}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+  \item \textbf{IPs (5):} 204.210.158.207, 216.21.168.27, 24.163.83.34, 73.130.229.200, 74.88.210.56 — five
+        US cities, five residential ISPs (Comcast AS7922, Google Fiber AS16591, Cablevision AS6128, Charter
+        AS12271/AS11426), each in a distinct /24 (no subnet co-location).
+  \item \textbf{Behaviour:} tool-ratio $=1.0$ (100\% automation UAs), \texttt{max\_req\_per\_minute} capped
+        at 4, \texttt{active\_days}$=92$, \texttt{hour\_span}$=24$ — deliberate 24/7 low-and-slow enumeration.
+  \item \textbf{Credentials:} 4 \texttt{ATUSER-ID-*} tokens (\texttt{mateuser}, \texttt{jacintobuyer},
+        \texttt{marcianobuyer}, \texttt{mantecoluser}) used \emph{exclusively} by this cluster.
+  \item \textbf{Reputation:} AbuseIPDB $0$, GreyNoise ``not\_observed'' — not previously known bad; low-level
+        VirusTotal hits. Clean history $+$ exclusive compromised tokens $=$ \textbf{leaked-credential} signature.
+  \item \textbf{Impact:} \crit{10{,}181 distinct invoices} (99.5\% of the space) by this cluster alone.
+\end{itemize}
+
+\subsection{Cluster B — subnet-coordinated test-credential abuse}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+  \item \textbf{IPs (5):} 181.88.192.16/48/59/87/115 — all in \texttt{181.88.192.0/24}, Buenos Aires,
+        Telecom Argentina (AS7303); \texttt{peers}$=5$ confirms genuine subnet coordination.
+  \item \textbf{Behaviour:} tool-ratio $\approx 0.33$--$0.35$ (mixed automation + browser-like),
+        \texttt{active\_days}$=61$ (from 2025-11-01), high \texttt{distinct\_tokens} ($\approx$31/IP) —
+        broad sampling of the token universe.
+  \item \textbf{Credentials:} \texttt{TEST-ID-developuser}, \texttt{TEST-ID-websectest},
+        \texttt{TEST-ID-websecuser} — QA/service tokens that escaped containment.
+  \item \textbf{Impact:} \textbf{2{,}687 distinct invoices}.
+\end{itemize}
+
+\subsection{Blast radius}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+\textbf{Cluster} & \textbf{Invoices accessed} & \textbf{\% of invoice space}\\
+\midrule
+A — distributed automated scraping & 10{,}181 & 99.5\%\\
+B — subnet-coordinated test-cred abuse & 2{,}687 & 26.3\%\\
+\rowcolor{farolight}\textbf{Combined (union)} & \textbf{10{,}199} & \textbf{99.7\%}\\
+Not accessed by any attacker IP & 34 & 0.3\%\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\emph{Source:} \texttt{detect.blast\_radius} over \texttt{clean.parquet} [E2].
+
+\subsection{Severity classification}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}L r p{2.2cm} L@{}}
+\toprule
+\textbf{Criterion} & \textbf{Measured} & \textbf{Tier} & \textbf{Threshold}\\
+\midrule
+Distinct invoices exposed & 10{,}199 & \crit{Critical} & $>5{,}000$\\
+Compromised tokens & 32 & \crit{Critical} & $>5$\\
+Attack duration & 92 days & \crit{Critical} & $>30$ days\\
+Geographic spread & 2 countries & Medium & 2--3\\
+Automation level & 67\% tool UAs & High & $>80\%$ = High\\
+\rowcolor{farolight}\textbf{Overall} & & \crit{CRITICAL} & highest tier across criteria\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ===================== 6. CONCLUSIONS =====================
+\section{Conclusions (impact \& admissibility)}
+The investigation \textbf{confirms unauthorised access} to the billing endpoint via an IDOR/BOLA flaw. Two
+clusters jointly enumerated \textbf{99.7\%} of the invoice space over 92 days — Cluster~A's stealthy
+automated scraping with compromised production tokens (99.5\% alone) plus Cluster~B's subnet-coordinated
+test-credential abuse (a further 2{,}687 invoices). \textbf{Incident severity: CRITICAL.}
+
+Because invoice records typically carry billing PII (name, address, tax ID, payment method) and the access
+logs cannot confirm response-body content, this is a \textbf{probable large-scale PII exposure} with
+\textbf{LGPD Art.~48} notification implications, pending confirmation from the application/data team.
+
+\textbf{Admissibility.} Every figure derives from deterministic, versioned code over a SHA-256--hashed input
+and is independently reproducible (ADR-000); cluster labels are assigned by unsupervised discovery, not by
+prior knowledge; the AI narrative only interprets evidence the code produced. This satisfies the
+\textsc{Daubert} criteria (testable, known error rate, reproducible) and the ISO/IEC~27037/27042 chain from
+preservation to interpretation.
+
+% ===================== 7. RECOMMENDATIONS =====================
+\section{Recommendations}
+\textbf{Immediate}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+  \item Revoke the 4 compromised production tokens and all \texttt{TEST-ID-*} tokens.
+  \item Patch the IDOR — enforce server-side object-ownership (\texttt{authtoken}$\rightarrow$\texttt{invoice\_id}).
+  \item Engage Legal/DPO on the LGPD Art.~48 duty for $\sim$10{,}199 data subjects.
+  \item Block/monitor the 10 attacker IPs; investigate the \texttt{181.88.192.0/24} subnet (insider/contractor/external).
+\end{enumerate}
+\textbf{Strategic}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+  \item Systematic BOLA testing across all object-referencing endpoints (OWASP API1:2023).
+  \item Per-token and per-IP rate limiting with low-and-slow enumeration detection.
+  \item Segregate and vault non-production (\texttt{TEST-ID}) credentials; prevent their use against production.
+  \item Centralised access logging with response metadata to close the PII-content visibility gap.
+\end{enumerate}
+
+% ===================== 8. EVIDENCE MAP =====================
+\section{Evidence map (provenance)}
+Every citation \texttt{[E\#]} maps to a deterministic artefact, all reproducible from the raw CSV.
+\begin{longtable}{@{}p{1cm} p{3.7cm} L@{}}
+\toprule
+\textbf{Ref} & \textbf{Artefact} & \textbf{Contents \& provenance}\\
+\midrule
+\endhead
+E1 & \texttt{case\_summary.json} & Dataset overview, date range, blast-radius summary, cluster labels — \texttt{faro.forensics.detectors}.\\
+E2 & \texttt{clusters.json} & Per-cluster IPs, tokens, temporal window, per-cluster blast radius — \texttt{cluster()} + \texttt{blast\_radius()}.\\
+E3 & \texttt{timeline\_events.json} & Milestones: dataset bounds, per-cluster first/last seen, peak days.\\
+E4 & \texttt{ip\_profiles.json} & Per-IP features + enrichment (geo, ASN, AbuseIPDB, GreyNoise, VirusTotal, Shodan).\\
+E5 & \texttt{tokens.json} & Token catalogue with classification (normal/test/compromised).\\
+E6 & \texttt{aggregates/clean.parquet} & Cleaned dataset: \texttt{\%Y-\%d-\%m} parse, URI decomposition, mojibake flag.\\
+E7 & \texttt{temporal\_date/hour.parquet} & Daily/hourly volume — \texttt{faro.forensics.metrics}.\\
+E8 & \texttt{unique\_invoices} & Distinct invoice universe (10{,}233) — blast-radius baseline.\\
+\bottomrule
+\end{longtable}
+
+% ===================== 9. GAPS =====================
+\section{Visibility gaps \& additional sources requested}
+\begin{tabularx}{\linewidth}{@{}p{5cm}L@{}}
+\toprule
+\textbf{Gap} & \textbf{Impact / source to request}\\
+\midrule
+Response body \& size & Cannot quantify PII exfiltrated — request application/DB logs.\\
+Token $\rightarrow$ account mapping & Cannot name compromised real accounts — request auth logs.\\
+Session correlation & No session cookies in these logs.\\
+WAF/CDN logs & Cannot confirm upstream blocks/rate-limits.\\
+Lateral movement & Only billing-endpoint logs available.\\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}\textcolor{faroline}{\rule{\linewidth}{0.6pt}}\\[-2pt]
+{\footnotesize\color{farogray}Deterministic values produced by \texttt{faro.forensics}
+(ingest~$\rightarrow$~parse~$\rightarrow$~metrics~$\rightarrow$~detect~$\rightarrow$~pack); the AI narrative,
+when present, is produced by the Solver--Critic agent reasoning over the evidence packs only. The evidence
+map traces every element to its source artefact, satisfying ADR-000.}
+
+\end{document}

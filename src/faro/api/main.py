@@ -241,7 +241,12 @@ async def datasets_available():
 
 @app.post("/datasets/activate")
 async def activate_dataset(body: dict):
-    """Switch the active case to an already-processed dataset (instant restore)."""
+    """Switch the active case to an already-processed dataset (instant restore).
+
+    Archives the CURRENT active case first so that AI findings, reports and
+    any artifacts produced after the pipeline ran are preserved — switching
+    back later restores them without re-running the agent.
+    """
     from faro import workspace
 
     case_id = (body or {}).get("case_id")
@@ -249,6 +254,16 @@ async def activate_dataset(body: dict):
         raise HTTPException(status_code=422, detail="case_id is required")
     if not workspace.is_processed(case_id):
         raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+
+    # Archive the current active case BEFORE switching, so agent runs and
+    # reports generated after the pipeline are persisted in the archive.
+    current = workspace.active_case()
+    if current and current != case_id:
+        try:
+            workspace.archive_active(current)
+        except Exception:
+            pass  # never block a switch on archive failure
+
     workspace.restore(case_id)
     workspace.set_active(case_id)
     # Regenerate reports so they reflect the newly activated dataset. Never fatal.

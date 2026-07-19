@@ -1,0 +1,6 @@
+{
+  "detectors": [
+    "idor"
+  ],
+  "primary": "idor"
+}

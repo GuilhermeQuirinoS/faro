@@ -21,11 +21,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 EVIDENCE = Path("evidence")
+REPORTS = Path("reports")
 CASES = EVIDENCE / "cases"
 REGISTRY = EVIDENCE / "registry.json"
 
-#: Subdirectories that constitute a case's artifacts (archived/restored together).
+#: Subdirectories under ``evidence/`` that constitute a case's artifacts.
 ARTIFACT_SUBDIRS = ["aggregates", "evidence_packs", "enrichment", "agent_runs"]
+#: Directories at repo root that are also per-case (archived/restored together).
+ROOT_ARTIFACT_DIRS = ["reports"]
 ARTIFACT_FILES = ["manifest.sha256"]
 
 
@@ -98,15 +101,25 @@ def find_case_by_hash(sha256: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 def archive_active(case_id: str) -> Path:
-    """Mirror the current ``evidence/`` artifacts into ``evidence/cases/{id}/``.
+    """Mirror the current artifacts into ``evidence/cases/{id}/``.
 
     The archive is an EXACT mirror: each subdir is replaced (not merged), so a
     re-archive never leaves stale files from a previous run in the archive.
+
+    Archives both ``evidence/`` subdirectories AND root-level artifact dirs
+    like ``reports/`` so AI-generated content persists across dataset switches.
     """
     dst = CASES / case_id
     dst.mkdir(parents=True, exist_ok=True)
     for sub in ARTIFACT_SUBDIRS:
         src = EVIDENCE / sub
+        d = dst / sub
+        if d.exists():
+            shutil.rmtree(d)
+        if src.exists():
+            shutil.copytree(src, d)
+    for sub in ROOT_ARTIFACT_DIRS:
+        src = Path(sub)
         d = dst / sub
         if d.exists():
             shutil.rmtree(d)
@@ -119,7 +132,7 @@ def archive_active(case_id: str) -> Path:
 
 
 def restore(case_id: str) -> None:
-    """Restore an archived case into ``evidence/`` as an EXACT mirror.
+    """Restore an archived case into the active directories.
 
     Every artifact subdir is cleared first, so a case that has no ``agent_runs``
     (agent never run) yields an empty ``evidence/agent_runs`` — the previous
@@ -137,6 +150,15 @@ def restore(case_id: str) -> None:
             shutil.copytree(s, active)
         else:
             active.mkdir(parents=True, exist_ok=True)
+    for sub in ROOT_ARTIFACT_DIRS:
+        s = src / sub
+        active = Path(sub)
+        if s.exists():
+            # Only replace when the archive actually has this directory;
+            # otherwise leave the current one alone (preserve existing reports).
+            if active.exists():
+                shutil.rmtree(active)
+            shutil.copytree(s, active)
     for f in ARTIFACT_FILES:
         if (src / f).exists():
             shutil.copy2(src / f, EVIDENCE / f)

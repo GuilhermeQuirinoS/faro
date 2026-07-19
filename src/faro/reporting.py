@@ -213,12 +213,16 @@ def _cite(src_or_ref: str) -> str:
         return "[E5]"
     if "unique_invoices" in s:
         return "[E8]"
-    if "timeline_events" in s:
+    if "timeline_events" in s or "timeline" in s:
         return "[E3]"
     if "case_summary" in s:
         return "[E1]"
-    if "clusters.json" in s:
+    if "clusters.json" in s or "clusters" in s:
         return "[E2]"
+    if "ip_profiles" in s or "evidence_packs" in s:
+        return "[E4]"
+    if "temporal_date" in s or "temporal_hour" in s:
+        return "[E7]"
     return ""
 
 
@@ -630,7 +634,13 @@ def _hypotheses(agent: dict) -> str:
         ef = "; ".join(ef) if isinstance(ef, list) else str(ef)
         ea = "; ".join(ea) if isinstance(ea, list) else str(ea)
         name = re.sub(r"^\s*H\d+\s*[–—:-]\s*", "", str(h.get("hypothesis", "?")))
-        L.append(f"| H{i} | {name} | {h.get('confidence', '')} | {ef[:200] or '—'} | {ea[:140] or '—'} |")
+        # Sanitize: pipe chars and newlines break markdown tables
+        def _safe(s: str, n: int = 200) -> str:
+            return s[:n].replace("|", "\\|").replace("\n", " ").replace("\r", "")
+        L.append(
+            f"| H{i} | {_safe(name, 80)} | {_safe(str(h.get('confidence', '')), 10)} "
+            f"| {_safe(ef, 200) or '—'} | {_safe(ea, 140) or '—'} |"
+        )
     L.append("")
     return "\n".join(L)
 
@@ -673,11 +683,15 @@ def _agent_narrative(agent: dict) -> str:
         L.append("|---|---|")
         for i, f in enumerate(findings, 1):
             if isinstance(f, dict):
-                stmt = f.get("statement", str(f))
-                src = f.get("source", "")
+                stmt = str(f.get("statement", str(f)))
+                src = str(f.get("source", ""))
+                # Sanitize: pipe chars and newlines break markdown tables
+                stmt = stmt.replace("|", "\\|").replace("\n", " ").replace("\r", "")
+                src = src.replace("|", "\\|").replace("\n", " ").replace("\r", "")
                 L.append(f"| {i} | {stmt} | `{src}` {_cite(src)} |")
             else:
-                L.append(f"| {i} | {str(f)} | — |")
+                safe = str(f).replace("|", "\\|").replace("\n", " ").replace("\r", "")
+                L.append(f"| {i} | {safe} | — |")
         L.append("")
 
     # Gaps

@@ -1,0 +1,27 @@
+{
+  "cluster_A": {
+    "label": "distributed automated scraping (dispersed IPs, compromised tokens)",
+    "ip_count": 4,
+    "ips": [
+      "216.58.12.201",
+      "24.114.60.77",
+      "73.201.44.9",
+      "88.99.140.6"
+    ],
+    "total_requests": 10400,
+    "tokens": [
+      "ATUSER-ID-driftuser",
+      "ATUSER-ID-ghostbuyer",
+      "ATUSER-ID-siphonuser"
+    ],
+    "temporal": {
+      "first_seen": "2025-10-01 00:16:00",
+      "last_seen": "2025-12-31 23:43:00",
+      "active_days": 92,
+      "hour_span": 24,
+      "pattern": "24/7 continuous, 92 active day(s), ~2,600 req/IP across 4 IP(s)"
+    },
+    "blast_radius": 4828,
+    "source": "detect.label_clusters + detect.blast_radius"
+  }
+}

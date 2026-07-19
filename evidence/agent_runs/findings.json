@@ -1,0 +1,67 @@
+[
+  {
+    "statement": "Total dataset scope: rows, unique source IPs, unique tokens, unique invoices, and date range analysed.",
+    "source": "case_summary.json / dataset",
+    "value": "40,400 rows; 404 unique source IPs; 23 unique tokens; 5,994 unique invoices; date range 2025-10-01 to 2025-12-31 (span 92 days)"
+  },
+  {
+    "statement": "Automated clustering identified one attacker cluster comprising 4 IPs and 10,400 total requests.",
+    "source": "detect.label_clusters / case_summary.json",
+    "value": "n_clusters=1; cluster_A ip_count=4; cluster_A total_requests=10,400"
+  },
+  {
+    "statement": "Combined blast radius of unauthorised access across Cluster A.",
+    "source": "detect.blast_radius + aggregates/unique_invoices.json",
+    "value": "4,828 distinct invoice_id values accessed; 80.5% of total invoice space (5,994)"
+  },
+  {
+    "statement": "The four IPs comprising the confirmed unauthorised-access cluster.",
+    "source": "evidence_packs/ip_profiles.json",
+    "value": "216.58.12.201, 24.114.60.77, 73.201.44.9, 88.99.140.6"
+  },
+  {
+    "statement": "Each cluster IP had a tool_ratio of 1.0, indicating fully automated traffic.",
+    "source": "detect.ip_features",
+    "value": "tool_ratio=1.0 for all 4 IPs"
+  },
+  {
+    "statement": "Each cluster IP maintained a suppressed request rate.",
+    "source": "detect.ip_features",
+    "value": "max_req_per_minute=2 for all 4 IPs"
+  },
+  {
+    "statement": "Each cluster IP was active across the entire observation window, 24 hours a day.",
+    "source": "detect.ip_features",
+    "value": "active_days=92, hour_span=24 for all 4 IPs"
+  },
+  {
+    "statement": "Each cluster IP used 3 distinct authentication tokens flagged as compromised, with no test-token usage.",
+    "source": "detect.ip_features",
+    "value": "distinct_tokens=3; uses_compromised_token=true; uses_test_token=false (all 4 IPs)"
+  },
+  {
+    "statement": "Per-IP distinct invoice access and success counts.",
+    "source": "evidence_packs/ip_profiles.json",
+    "value": "216.58.12.201: 2,112 distinct / 1,962 success; 24.114.60.77: 2,126 distinct / 1,976 success; 73.201.44.9: 2,122 distinct / 1,987 success; 88.99.140.6: 2,135 distinct / 1,996 success"
+  },
+  {
+    "statement": "Cluster A IPs each reside in a distinct /24 subnet.",
+    "source": "evidence_packs/ip_profiles.json",
+    "value": "subnet_24 values: 216.58.12, 24.114.60, 73.201.44, 88.99.140"
+  },
+  {
+    "statement": "Cluster A activity was recorded from first seen to last seen across nearly the entire logged window.",
+    "source": "timeline (detect.label_clusters)",
+    "value": "cluster_A_first_seen 2025-10-01 00:16:00; cluster_A_last_seen 2025-12-31 23:43:00; dataset_end 2025-12-31 23:59:00"
+  },
+  {
+    "statement": "Enrichment data (geo/ASN/reputation) was not populated for any of the 4 attacker IPs in the evidence pack.",
+    "source": "evidence_packs/ip_profiles.json",
+    "value": "enrichment: {} for all 4 IPs"
+  },
+  {
+    "statement": "Peak request-volume days were recorded in the overall dataset, but no per-cluster attribution was available.",
+    "source": "aggregates/temporal_date.parquet",
+    "value": "2025-10-09: 472 requests; 2025-10-21: 473 requests; 2025-11-12: 485 requests"
+  }
+]

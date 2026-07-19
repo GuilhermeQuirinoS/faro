@@ -50,7 +50,7 @@ com um *exemplo trabalhado em papel* (spec de um detector de SQLi) — provando 
 
 ## 1. Diagnóstico — o que já é genérico vs. o que está amarrado ao IDOR
 
-Auditoria do [detect.py](../src/faro/forensics/detect.py) atual:
+Auditoria do [detect.py](../../../src/faro/forensics/detect.py) atual:
 
 | Componente | Situação | Destino na refatoração |
 |---|---|---|
@@ -64,9 +64,9 @@ Auditoria do [detect.py](../src/faro/forensics/detect.py) atual:
 
 Outras camadas com acoplamento a IDOR a tratar:
 
-- [tools.py](../src/faro/agent/tools.py) — lê caminhos **fixos** (`clusters.json`, `ip_profiles.json`).
-- [graph.py](../src/faro/agent/graph.py) — grafo **linear mono-playbook**; `_triage` já assume os packs IDOR.
-- [pipeline.py](../src/faro/pipeline.py) — `step("detect", …)` chama `detect.label_clusters` diretamente.
+- [tools.py](../../../src/faro/agent/tools.py) — lê caminhos **fixos** (`clusters.json`, `ip_profiles.json`).
+- [graph.py](../../../src/faro/agent/graph.py) — grafo **linear mono-playbook**; `_triage` já assume os packs IDOR.
+- [pipeline.py](../../../src/faro/pipeline.py) — `step("detect", …)` chama `detect.label_clusters` diretamente.
 - `api/`, `tui/`, `reporting.py` — assumem "os" clusters (singular, IDOR).
 
 ---
@@ -204,7 +204,7 @@ O `IdorDetector` é só o empacotamento do código atual atrás desse contrato �
 - *Aceite:* dataset da prova produz packs sob `.../idor/`; manifesto lista `["idor"]`.
 
 ### EPIC R4 — Tools detector-aware
-- **R4.1** [tools.py](../src/faro/agent/tools.py): `get_cluster_summary`, `get_top_ips`, `get_ip_profile` etc.
+- **R4.1** [tools.py](../../../src/faro/agent/tools.py): `get_cluster_summary`, `get_top_ips`, `get_ip_profile` etc.
   aceitam `detector="idor"` (default) e resolvem o pack namespaced. `query_aggregate_sql` inalterado.
 - *Aceite:* toda tool continua determinística e *source-keyed*; default reproduz o comportamento atual.
 
@@ -243,12 +243,12 @@ O `IdorDetector` é só o empacotamento do código atual atrás desse contrato �
 
 | Arquivo | Mudança |
 |---|---|
-| [docs/decisions.md](../docs/decisions.md) | Adicionar ADR-013..018 (Seção 2 deste plano). |
-| [docs/architecture.md](../docs/architecture.md) | Novo diagrama em camadas com normalização + registry + router; explicar a fronteira "esqueleto compartilhado × plugin". |
-| [docs/agent.md](../docs/agent.md) | Nova máquina de estados: `route → fan-out(Send) → subgraph Solver–Critic × N → correlate → compose`. |
-| [docs/methodology.md](../docs/methodology.md) | Seção "**Como uma nova vulnerabilidade entra no FARO**": mapear o fluxo AppSec (vuln identificada → validar exploração) ao contrato `Detector`; incluir o *worked example* SQLi (spec em papel). |
-| [docs/data-flow.md](../docs/data-flow.md) | Atualizar ciclo de vida do dado com a etapa de normalização e packs namespaced. |
-| [docs/index.md](../docs/index.md) | Destacar "multi-ataque" como capacidade de 1ª classe; link para o novo methodology. |
+| [docs/decisions.md](../../../docs/decisions.md) | Adicionar ADR-013..018 (Seção 2 deste plano). |
+| [docs/architecture.md](../../../docs/architecture.md) | Novo diagrama em camadas com normalização + registry + router; explicar a fronteira "esqueleto compartilhado × plugin". |
+| [docs/agent.md](../../../docs/agent.md) | Nova máquina de estados: `route → fan-out(Send) → subgraph Solver–Critic × N → correlate → compose`. |
+| [docs/methodology.md](../../../docs/methodology.md) | Seção "**Como uma nova vulnerabilidade entra no FARO**": mapear o fluxo AppSec (vuln identificada → validar exploração) ao contrato `Detector`; incluir o *worked example* SQLi (spec em papel). |
+| [docs/data-flow.md](../../../docs/data-flow.md) | Atualizar ciclo de vida do dado com a etapa de normalização e packs namespaced. |
+| [docs/index.md](../../../docs/index.md) | Destacar "multi-ataque" como capacidade de 1ª classe; link para o novo methodology. |
 | API reference (autodoc) | Recompila sozinho ao surgir `forensics/detectors/` (docstrings). |
 
 ---
@@ -258,11 +258,11 @@ O `IdorDetector` é só o empacotamento do código atual atrás desse contrato �
 | Arquivo | Mudança |
 |---|---|
 | [implementation-plan.md](implementation-plan.md) | Adicionar seção "Evolução multi-vulnerabilidade" apontando para este plano; quando executado, migrar os ADR-013..018 para o as-built. |
-| [diagrams/system_architecture.md](diagrams/system_architecture.md) | Substituir "detect (clusters emergem)" por a camada normalização→registry; refletir router no fluxo. |
-| [diagrams/agent_graph.md](diagrams/agent_graph.md) | Novo grafo supervisor/fan-out/reduce. |
+| [diagrams/system_architecture.md](../diagramas/system_architecture.md) | Substituir "detect (clusters emergem)" por a camada normalização→registry; refletir router no fluxo. |
+| [diagrams/agent_graph.md](../diagramas/agent_graph.md) | Novo grafo supervisor/fan-out/reduce. |
 | **novo** `diagrams/detector_registry.md` | Diagrama dedicado da extensibilidade (esqueleto × plugins × contrato). |
-| [slides/faro_deck.md](slides/faro_deck.md) | Novo slide "**Escalabilidade multi-ataque**" como ponto de valor (fluxo AppSec + contrato Detector + "reutilizável para casos semelhantes"). |
-| [notebooks/02_forensic_analysis.ipynb](notebooks/02_forensic_analysis.ipynb) | Nota de que a detecção agora é o `IdorDetector` (primeiro plugin); mesmos números. |
+| [slides/faro_deck.md](../../slides/faro_deck.md) | Novo slide "**Escalabilidade multi-ataque**" como ponto de valor (fluxo AppSec + contrato Detector + "reutilizável para casos semelhantes"). |
+| [notebooks/02_forensic_analysis.ipynb](../../notebooks/02_forensic_analysis.ipynb) | Nota de que a detecção agora é o `IdorDetector` (primeiro plugin); mesmos números. |
 | **novo (opcional)** `notebooks/03_extending_detectors.ipynb` | Notebook curto mostrando o contrato e um *detector fake* rodando ponta a ponta (prova de extensibilidade sem 2ª vuln real). |
 | [build-prompts.md](build-prompts.md) | Prompts autocontidos para os EPICs R0..R9. |
 | **novo** `decisions/ADR-013..018.md` | Um arquivo por ADR (a pasta `decisions/` está prevista no as-built). |

@@ -11,21 +11,37 @@ graph-orchestrated **Solver–Critic** GenAI agent — wrapped in a FastAPI back
 
 </div>
 
-## Quick Install
+## ⚡ Easy Setup (one command)
 
-**! Docker and Docker Compose must be installed. Provide API keys in a `.env` file. !**
+```bash
+curl -sSL https://raw.githubusercontent.com/gquirino/faro/main/install.sh | bash
+```
+
+**What it does:** clones the repo, installs Docker (if needed), asks for your API keys,
+creates `.env`, sets up directories, installs the Python package — **ready in under a minute.**
+
+```bash
+./start.sh           # start the platform (API → http://localhost:8000)
+./stop.sh            # stop the platform
+./start.sh --tui     # start + launch the TUI cockpit
+```
+
+> **Requirements:** Docker & Docker Compose (the script installs them on Linux).  
+> API keys are optional — the deterministic engine runs without them; only the AI agent needs LLM keys.
+
+<details>
+<summary><b>Manual setup (without the script)</b></summary>
 
 ```bash
 cp .env.example .env          # fill in the keys you have (all optional — see Configuration)
 docker compose up --build     # API → http://localhost:8000  ·  Swagger → /docs
-```
 
-The cockpit is an interactive terminal UI, so it runs on the **host** against the container:
-
-```bash
+# TUI (separate terminal, on the host):
 pip install -e .
 FARO_API_URL=http://localhost:8000 python -m faro.tui.app
 ```
+
+</details>
 
 ## ⚠️ Disclaimers
 
@@ -94,7 +110,7 @@ flowchart TB
 
 Full architecture, end-to-end data flow, and playbook provenance are in the
 [official documentation](docs/) (Sphinx) and the
-[implementation plan](deliverables/implementation-plan.md).
+[implementation plan](deliverables/arquitetura_faro/documentacao/implementation-plan.md).
 
 ## Quickstart
 
@@ -196,7 +212,8 @@ reports/             # generated reports (runtime output — part of the app)
 data/raw/            # datasets (git-ignored)
 evidence/            # deterministic + agent artifacts (runtime) + chain of custody
 docs/                # official documentation (Sphinx)
-deliverables/        # activity deliverables (plan, notebooks, diagrams, slides) — NOT shipped in the image
+deliverables/        # activity deliverables — NOT shipped in the image
+                     #   arquitetura_faro/{documentacao,diagramas} · notebooks · slides · relatorios (formal PDFs)
 Dockerfile · docker-compose.yml · .dockerignore · pyproject.toml · requirements.txt · .env.example
 ```
 

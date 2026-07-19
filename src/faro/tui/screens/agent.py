@@ -4,12 +4,17 @@ The **playbook** drives the investigation (selecting a playbook IS the
 investigation — its Objective replaces a free-form question). Results are
 persisted per dataset, so switching tabs and coming back restores the FULL
 investigation from disk — no re-run, no extra LLM cost.
+
+A progress bar + elapsed timer give visual feedback while the agent is working.
 """
 
 from __future__ import annotations
 
+import asyncio
+import time
+
 from textual.containers import Vertical
-from textual.widgets import Button, Label, RichLog, Select
+from textual.widgets import Button, Label, ProgressBar, RichLog, Select
 
 from faro.tui.api_client import TUIClient
 
@@ -27,11 +32,19 @@ class AgentScreen(Vertical):
         yield Label("Agent Investigation", classes="header")
         yield Label("Select a playbook — its objective drives the investigation:")
         yield Select([(p, p) for p in PLAYBOOKS], id="agent-playbook", value="idor")
-        yield Button("Run Investigation", id="agent-run", variant="primary")
+        yield Button(
+            "Run Investigation", id="agent-run", variant="primary",
+            tooltip="Launch the Solver–Critic agent. This calls real LLMs "
+                    "and may take several minutes."
+        )
+        yield ProgressBar(id="agent-progress", show_eta=False)
+        yield Label("", id="agent-elapsed", classes="elapsed")
         yield Label("", id="agent-status")
         yield RichLog(id="agent-output", highlight=True, markup=True)
 
     async def on_mount(self) -> None:
+        self.query_one("#agent-progress", ProgressBar).display = False
+        self.query_one("#agent-elapsed", Label).display = False
         await self.refresh_data()
 
     async def refresh_data(self) -> None:
@@ -94,23 +107,51 @@ class AgentScreen(Vertical):
         playbook = self.query_one("#agent-playbook", Select).value or "idor"
         log = self.query_one("#agent-output", RichLog)
         status = self.query_one("#agent-status", Label)
+        progress = self.query_one("#agent-progress", ProgressBar)
+        elapsed_lbl = self.query_one("#agent-elapsed", Label)
 
-        status.update(f"[bold]Investigating with playbook '{playbook}' — this can take a few minutes[/bold]")
+        # Show progress bar + timer
+        progress.display = True
+        elapsed_lbl.display = True
+        t0 = time.monotonic()
+
+        status.update(f"[bold]🧠 Running Solver–Critic with playbook '{playbook}'…[/bold]")
         log.clear()
         log.write(f"[bold]Playbook:[/bold] {playbook}")
-        log.write("[dim]Running Solver–Critic agent (real LLM calls) — please wait…[/dim]")
+        log.write("[dim]Calling LLMs (Claude + DeepSeek) — this may take a few minutes…[/dim]")
         log.write("---")
+
+        # Animate progress bar while waiting
+        async def _tick() -> None:
+            while True:
+                progress.advance(1)
+                elapsed = int(time.monotonic() - t0)
+                mins, secs = divmod(elapsed, 60)
+                elapsed_lbl.update(f"⏱ {mins}m {secs}s — agent thinking…")
+                await asyncio.sleep(1)
+
+        ticker = asyncio.create_task(_tick())
 
         try:
             await self.client.investigate(playbook=playbook)
-            # Reload the persisted full result (answer/methodology/analysis/findings/…)
-            # so the live view == the restored view, and the report was just generated.
+            ticker.cancel()
+            elapsed = int(time.monotonic() - t0)
+            mins, secs = divmod(elapsed, 60)
+
             await self.refresh_data()
-            log.write("\n[green]Investigation complete — results saved for this dataset.[/green]")
+            log.write(f"\n[green]✅ Investigation complete in {mins}m {secs}s — results saved for this dataset.[/green]")
             log.write("[green]Reports were regenerated → see the Reports tab.[/green]")
+            status.update(f"[green]✅ Done in {mins}m {secs}s[/green]")
         except Exception as exc:
+            ticker.cancel()
             detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
-            log.write(f"\n[error]Investigation failed: {detail}[/error]")
+            elapsed = int(time.monotonic() - t0)
+            mins, secs = divmod(elapsed, 60)
+            log.write(f"\n[error]❌ Investigation failed after {mins}m {secs}s: {detail}[/error]")
             log.write("[dim]If this is a timeout, the agent may still be running server-side; "
                       "check evidence/agent_runs/. Ensure ANTHROPIC_API_KEY and DEEPSEEK_API_KEY are set.[/dim]")
-            status.update("[error]Failed[/error]")
+            status.update(f"[error]❌ Failed after {mins}m {secs}s[/error]")
+        finally:
+            progress.display = False
+            await asyncio.sleep(2)
+            elapsed_lbl.display = False

@@ -1,0 +1,223 @@
+% =====================================================================
+%  FARO — Forensic Strategy of the Case (Task 1)
+%  Digital Forensics Technical Challenge submission — Guilherme Quirino
+%  Self-contained: upload this folder to Overleaf and compile (pdfLaTeX).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+
+% ---- palette ----
+\definecolor{faroink}{HTML}{1F2937}
+\definecolor{faroblue}{HTML}{1D4ED8}
+\definecolor{faroteal}{HTML}{0D9488}
+\definecolor{farored}{HTML}{B91C1C}
+\definecolor{faroamber}{HTML}{B45309}
+\definecolor{farolight}{HTML}{F1F5F9}
+\definecolor{faroline}{HTML}{CBD5E1}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\arrayrulecolor{faroline}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+
+\titleformat{\section}{\large\bfseries\color{faroink}}{\thesection.\ }{0.4em}{}[\vspace{-5pt}\textcolor{faroblue}{\rule{\linewidth}{1.1pt}}]
+\titleformat{\subsection}{\normalsize\bfseries\color{faroblue}}{\thesubsection\ }{0.4em}{}
+\titlespacing{\section}{0pt}{12pt}{5pt}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{faroline}\hrule}
+\fancyhead[L]{\footnotesize\color{faroink}FARO — Forensic Strategy}
+\fancyhead[R]{\footnotesize\color{faroink}IDOR / Billing Endpoint}
+\fancyfoot[C]{\footnotesize\color{faroink}\thepage}
+
+\newcommand{\keybox}[1]{%
+  \begin{center}\begin{tikzpicture}
+    \node[draw=faroblue,line width=0.9pt,rounded corners=3pt,fill=farolight,
+          inner sep=9pt,text width=0.95\linewidth,align=left]{#1};
+  \end{tikzpicture}\end{center}}
+
+\begin{document}
+
+% ===================== TITLE =====================
+\begin{titlepage}
+\vspace*{2.2cm}
+\textcolor{faroblue}{\rule{\linewidth}{2pt}}\\[8pt]
+{\color{faroink}\bfseries\Huge Forensic Strategy of the Case}\\[10pt]
+{\color{faroblue}\bfseries\LARGE IDOR Exploitation — Billing Search Endpoint}\\[6pt]
+{\color{faroink}\Large Initial hypotheses \textbullet\ Preservation \& analysis methodology \textbullet\ Tools \& processes}\\[10pt]
+\textcolor{faroline}{\rule{\linewidth}{1pt}}
+
+\vfill
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}L@{}}
+\textbf{Endpoint under review} & \texttt{GET /invoices/search?invoice\_id=\{id\}\&site\_id=\{site\}\&authtoken=\{token\}}\\
+\textbf{Evidence} & \texttt{three\_months\_2025.csv} — 4{,}478{,}619 rows, 92 days (2025-10-01 $\rightarrow$ 2025-12-31)\\
+\textbf{Mandate} & Determine whether the IDOR was exploited and quantify the blast radius, admissibly\\
+\textbf{Author} & Guilherme Quirino — Digital Forensics Technical Challenge submission\\
+\textbf{Platform} & FARO — reproducible forensic analysis (Polars $\cdot$ DuckDB $\cdot$ LangGraph)\\
+\end{tabularx}
+\vspace{1.5cm}
+\end{titlepage}
+
+% ===================== 1. SCOPE =====================
+\section{Scope and objective}
+On 1~January~2026 the Web Application Security team identified an \textbf{IDOR} (Insecure Direct Object
+Reference / Broken Object Level Authorization) on the billing endpoint
+\texttt{GET /invoices/search}, through which sensitive personal data (PII) of users can be retrieved.
+Legal requested a forensic analysis of \textbf{three months} of already-extracted web logs to determine
+\emph{whether the flaw was exploited and what the reach was}.
+
+This document sets the \textbf{strategy} executed on the case: the initial hypotheses to test, the
+methodology for preserving and analysing the evidence, and the tools and processes applied. It precedes
+the findings (see the Technical Report) and exists to make the investigation \emph{repeatable} and
+\emph{defensible}.
+
+\keybox{\textbf{Guiding principle (admissibility first).} Every quantitative conclusion must trace to
+deterministic, versioned code over a hashed input — never to a model's generation. The GenAI agent
+\emph{interprets} evidence; it never produces the numbers. This is what lets the result survive the
+\textsc{Daubert} tests (testable, known error rate, reproducible).}
+
+% ===================== 2. HYPOTHESES =====================
+\section{Initial hypotheses}
+The investigation is framed by five competing explanations, each with an \emph{expected signature} in the
+logs. The analysis assigns a confidence to each against the evidence (verdicts in the Technical Report);
+new hypotheses may emerge from the data.
+
+\begin{longtable}{@{}p{0.7cm} p{3.5cm} L@{}}
+\toprule
+\textbf{\#} & \textbf{Hypothesis} & \textbf{Expected signature in the logs}\\
+\midrule
+\endhead
+H1 & Distributed scraping & Many dispersed IPs, automation user-agents (crawler4j / Scrapy / wget), very low, throttled request rate (``low-and-slow''), 24/7 coverage over the full period; goal is to enumerate the whole invoice space.\\
+\addlinespace
+H2 & Test-credential abuse & IPs clustered in one /24 subnet, mix of \texttt{PostmanRuntime} and rotating browser UAs, \texttt{TEST-ID-*} tokens, broad token sampling; QA/service activity that escaped containment.\\
+\addlinespace
+H3 & Token leakage & Production \texttt{ATUSER-ID-*} tokens appearing from unexpected IPs/geographies — leaked via code commit, log file, or phishing.\\
+\addlinespace
+H4 & Insider / authorised misuse & Activity from a corporate range, business hours, legitimate-looking browser UA, but abnormal enumeration rate.\\
+\addlinespace
+H5 & No exploitation & All access consistent with normal users and authorised automation — the IDOR exists but was not abused.\\
+\bottomrule
+\end{longtable}
+
+% ===================== 3. PRESERVATION =====================
+\section{Preservation \& integrity methodology}
+FARO follows the four-phase digital-forensics process of \textbf{NIST SP~800-86} (Collection $\rightarrow$
+Examination $\rightarrow$ Analysis $\rightarrow$ Reporting), inside the \textbf{NIST SP~800-61}
+incident-handling lifecycle, with evidence handling per \textbf{ISO/IEC~27037}.
+
+\begin{center}\begin{tikzpicture}[node distance=8mm and 12mm,
+    phase/.style={draw=faroblue,line width=0.8pt,rounded corners=3pt,fill=farolight,
+      text width=3.05cm,align=center,minimum height=1.35cm,font=\small},
+    lbl/.style={font=\footnotesize\itshape,color=faroink},
+    ar/.style={-{Stealth[length=3mm]},faroink,line width=0.7pt}]
+  \node[phase](c){\textbf{Collection}\\SHA-256 manifest\\chain of custody};
+  \node[phase,right=of c](e){\textbf{Examination}\\stream parse\\\texttt{\%Y-\%d-\%m} fix\\URI extraction};
+  \node[phase,right=of e](a){\textbf{Analysis}\\metrics $\cdot$ detection\\enrichment $\cdot$ packs};
+  \node[phase,right=of a](r){\textbf{Reporting}\\technical \&\\executive reports};
+  \draw[ar](c)--(e); \draw[ar](e)--(a); \draw[ar](a)--(r);
+  \node[lbl,below=2mm of c]{ISO 27037}; \node[lbl,below=2mm of e]{integrity};
+  \node[lbl,below=2mm of a]{ISO 27042}; \node[lbl,below=2mm of r]{Daubert};
+\end{tikzpicture}\end{center}
+
+\subsection{Integrity and chain of custody}
+The raw CSV is hashed (\textbf{SHA-256}) and the digest recorded \emph{before} any analysis; a manifest
+(\texttt{sha256sum}-compatible) allows re-verification at any point, and a custody record logs who/when/how
+the evidence was handled. Hashing is streamed in 1~MiB chunks so the 1.18~GB file is never loaded whole.
+
+\subsection{The timestamp trap — a preservation-critical finding}
+The \texttt{timestamp} field is \textbf{\texttt{YYYY-DD-MM}}, not the usual \texttt{YYYY-MM-DD}: e.g.
+\texttt{2025-01-12T00:16} is \textbf{1~December~2025}, not 12~January. A naive parse \emph{misreads} half the
+data and \emph{crashes} on the other half (there is no month~31). The correct layout is
+\texttt{\%Y-\%d-\%mT\%H:\%M}, yielding the true range \textbf{2025-10-01 $\rightarrow$ 2025-12-31} (92 days),
+consistent with detection on 1~January~2026. This is simultaneously a \emph{forensic finding} and an
+\emph{engineering constraint}, documented and unit-tested so no downstream figure inherits the error.
+
+% ===================== 4. ANALYSIS =====================
+\section{Analysis \& interpretation methodology}
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Deterministic aggregation.} Polars streaming + DuckDB compute every required metric exactly
+        (top IPs, HTTP-status distribution per IP, top tokens, distinct invoices, most-affected site,
+        temporal volume) — no sampling, no approximation.
+  \item \textbf{Unsupervised detection.} Suspicious tokens are \emph{derived} (dominated by automation
+        UAs, tool-ratio $\geq 0.5$); IPs are anomaly-scored on interpretable axes; attacker clusters are
+        discovered by \textbf{connected components} (shared /24 subnet \emph{or} shared suspicious token).
+        \textbf{No IP, token, or cluster count is hard-coded} — the number of clusters emerges from the
+        data. A separate ground-truth check only \emph{validates}; it never produces the answer.
+  \item \textbf{Evidence packaging (ADR-000).} Compact JSON packs are the \emph{only} input the AI agent
+        sees; each field carries a \texttt{source} pointer to its deterministic artefact. The LLM never
+        reads a raw log line.
+  \item \textbf{AI investigation (Solver--Critic).} A Solver (Claude) reasons over the packs and cites
+        evidence per claim; a Critic (DeepSeek) hunts for unsourced claims, gaps, and fallacies before the
+        report is composed — a defensible cross-check, not a vote.
+\end{enumerate}
+
+\keybox{\textbf{Why ``deterministic only''.} Under \textsc{Daubert} (FRE~702) a technique must be testable,
+have a known error rate, and be reproducible. Because analysis stages are pure code over a hashed input,
+every figure in the report can be re-derived and audited — the direct application of \emph{Locard's
+exchange principle} to web logs: automated access left measurable traces.}
+
+% ===================== 5. TOOLS =====================
+\section{Tools \& processes applied}
+\begin{longtable}{@{}p{3.2cm} p{3.6cm} L@{}}
+\toprule
+\textbf{Layer} & \textbf{Tool} & \textbf{Role in the process}\\
+\midrule
+\endhead
+ETL / data & Polars (streaming) & Out-of-core parse of 1.18~GB with low RAM; deterministic expressions.\\
+Query engine & DuckDB & In-process analytical SQL over Parquet; read-only sandbox for the agent.\\
+Detection & FARO \texttt{detectors} & Pluggable per-vulnerability detectors over a shared skeleton (automation signal, robust scoring, union-find clustering).\\
+Enrichment & 6 online intel APIs & Geo/ASN + reputation (ipinfo, AbuseIPDB, GreyNoise, VirusTotal, AlienVault OTX, Shodan), cached to disk for reproducibility.\\
+Agent & LangGraph + Claude/DeepSeek & Solver--Critic investigation over evidence packs; every conclusion cites a source; full trace file.\\
+Integrity & \texttt{hashlib} (SHA-256) & Manifest + chain-of-custody record.\\
+Reporting & Markdown / \LaTeX{} + Mermaid/TikZ & Technical + executive deliverables from the deterministic evidence.\\
+\bottomrule
+\end{longtable}
+
+\textbf{Process (end to end):} \emph{integrity} $\rightarrow$ \emph{ingest \& parse} (clean Parquet)
+$\rightarrow$ \emph{metrics} $\rightarrow$ \emph{unsupervised detection} $\rightarrow$ \emph{enrichment}
+$\rightarrow$ \emph{evidence packs} $\rightarrow$ \emph{Solver--Critic agent} $\rightarrow$ \emph{reports}.
+Each dataset is content-addressed by SHA-256, so re-importing the same file is recognised and reused, and
+the entire pipeline is repeatable by a third party from the raw CSV.
+
+% ===================== 6. GAPS =====================
+\section{Known visibility gaps (stated up front)}
+Web access logs prove \emph{which} invoices were requested and with what result, but not the \emph{content}
+returned. The strategy therefore flags, and requests as additional sources: application/database logs
+(response bodies, PII fields), authentication logs (token$\rightarrow$account mapping), session data,
+WAF/rate-limit logs, and NetFlow/PCAP. These bound what the current evidence can and cannot establish.
+
+% ===================== REFERENCES =====================
+\section{Frameworks \& references}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+  \item \textbf{OWASP API Security Top~10 (2023) — API1 BOLA} — \url{https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/}
+  \item \textbf{OWASP Top~10 (2021) — A01 Broken Access Control} — \url{https://owasp.org/Top10/A01_2021-Broken_Access_Control/}
+  \item \textbf{OWASP WSTG — Testing for IDOR (WSTG-ATHZ-04)} — \url{https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References}
+  \item \textbf{MITRE ATT\&CK} — T1190 Exploit Public-Facing Application; T1078 Valid Accounts; T1119 Automated Collection — \url{https://attack.mitre.org/}
+  \item \textbf{NIST SP~800-86} — Integrating Forensic Techniques into Incident Response — \url{https://csrc.nist.gov/pubs/sp/800/86/final}
+  \item \textbf{NIST SP~800-61 Rev.2} — Computer Security Incident Handling Guide — \url{https://csrc.nist.gov/pubs/sp/800/61/r2/final}
+  \item \textbf{ISO/IEC 27037:2012} — Identification, collection, acquisition, preservation of digital evidence — \url{https://www.iso.org/standard/44381.html}
+  \item \textbf{ISO/IEC 27042:2015} — Analysis and interpretation of digital evidence — \url{https://www.iso.org/standard/44406.html}
+  \item \textbf{Federal Rules of Evidence, Rule~702 (Daubert)} — \url{https://www.law.cornell.edu/rules/fre/rule_702}
+  \item \textbf{LGPD — Lei n\textsuperscript{o}~13.709/2018 (Art.~48)} — \url{http://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm}
+\end{itemize}
+
+\end{document}

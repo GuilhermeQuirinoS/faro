@@ -139,6 +139,14 @@ def run_pipeline(
 
     # 1) Already processed → restore + activate (no re-run).
     if not force and workspace.is_processed(cid):
+        # Archive the current active case before switching, so AI findings
+        # and reports produced after the pipeline ran are not lost.
+        current = workspace.active_case()
+        if current and current != cid:
+            try:
+                workspace.archive_active(current)
+            except Exception:
+                pass
         workspace.restore(cid)
         workspace.set_active(cid)
         _render_reports_safe()  # reports reflect the now-active dataset

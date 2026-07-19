@@ -1,0 +1,33 @@
+{
+  "case": "IDOR investigation — /invoices/search billing endpoint",
+  "dataset": {
+    "file": "data/raw/idor_distributed_scraping.csv",
+    "sha256": "18413cea6541fb4101baaac0bf8e72d605c4222d6df543ec9c7f19641ee3e6c3",
+    "total_rows": 40400,
+    "total_source_ips": 404,
+    "total_unique_tokens": 23,
+    "total_unique_invoices": 5994,
+    "date_range": {
+      "min": "2025-10-01",
+      "max": "2025-12-31",
+      "span_days": 92
+    },
+    "source": "clean.parquet via faro.forensics.ingest"
+  },
+  "blast_radius": {
+    "cluster_A": 4828,
+    "combined": 4828,
+    "pct_of_invoice_space": 80.5,
+    "source": "detect.blast_radius + aggregates/unique_invoices.json"
+  },
+  "clusters_summary": {
+    "A": {
+      "label": "distributed automated scraping (dispersed IPs, compromised tokens)",
+      "ip_count": 4,
+      "total_requests": 10400,
+      "source": "detect.label_clusters"
+    }
+  },
+  "n_clusters": 1,
+  "generated_at": "2026-07-18T22:19:32.491637+00:00"
+}

@@ -5,15 +5,14 @@
 data/raw/**/*
 !data/raw/.gitkeep
 
-# Evidence output (generated)
+# Evidence — deterministic artifacts (small JSONs, essential for reproducibility)
+# Aggregates are regenerable from the pipeline (86 MB — keep gitignored)
 evidence/aggregates/*
 !evidence/aggregates/.gitkeep
-evidence/evidence_packs/*
-!evidence/evidence_packs/.gitkeep
+# Enrichment cache (API responses — regenerable)
 evidence/enrichment/*
 !evidence/enrichment/.gitkeep
-evidence/agent_runs/*
-!evidence/agent_runs/.gitkeep
+# Workspace internals (archives + registry — regenerable)
 evidence/cases/
 evidence/registry.json
 
@@ -39,12 +38,10 @@ venv/
 env/
 .env/
 
+# Generated report exports (HTML — regenerable)
+reports/out/
 # Sphinx build output
 docs/_build/
-
-# Generated report exports
-reports/out/
-reports/*.md
 
 # Distributable archives (build artifacts)
 *.zip

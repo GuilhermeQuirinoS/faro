@@ -340,30 +340,17 @@ class TestListSelection:
 
 class TestTUIClientCache:
     @pytest.mark.anyio
-    async def test_cache_hit_avoids_refetch(self):
+    async def test_always_fetches_fresh_data(self):
+        """Without a cache, every call hits the API — no stale data on tab switch."""
         from faro.tui.api_client import TUIClient
         client = TUIClient(base_url="http://mock")
         client._client.case_summary_async = AsyncMock(return_value=CaseSummary(
             case="C", dataset={}, blast_radius={}, clusters_summary={}, generated_at="",
         ))
 
-        # First call — populates cache
         r1 = await client.case_summary()
-        # Second call — should hit cache
         r2 = await client.case_summary()
         assert r1.case == "C"
         assert r2.case == "C"
-        # Only one API call made
-        assert client._client.case_summary_async.call_count == 1
-
-    @pytest.mark.anyio
-    async def test_clear_cache(self):
-        from faro.tui.api_client import TUIClient
-        client = TUIClient(base_url="http://mock")
-        client._client.case_summary_async = AsyncMock(return_value=CaseSummary(
-            case="C", dataset={}, blast_radius={}, clusters_summary={}, generated_at="",
-        ))
-        await client.case_summary()
-        client.clear_cache()
-        await client.case_summary()
+        # No cache — every call hits the API
         assert client._client.case_summary_async.call_count == 2
