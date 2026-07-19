@@ -1,7 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
-    FARO — Windows Quick-Setup Installer
-    Tested on: Windows 10/11 with PowerShell 5.1+
+    FARO -- Windows Quick-Setup Installer
+    Compatible with: Windows PowerShell 5.1+ and PowerShell 7+
 
 .DESCRIPTION
     One-command setup for FARO on Windows. Installs/validates Docker Desktop,
@@ -16,14 +16,26 @@
 
 $ErrorActionPreference = "Stop"
 
-# ---- helpers ----
-function Write-Banner { Write-Host "`n$($PSStyle.Foreground.Cyan)$($PSStyle.Bold)$args$($PSStyle.Reset)" }
-function Write-OK     { Write-Host "  $($PSStyle.Foreground.Green)✓$($PSStyle.Reset) $args" }
-function Write-Warn   { Write-Host "  $($PSStyle.Foreground.Yellow)⚠$($PSStyle.Reset) $args" }
-function Write-Fail   { Write-Host "  $($PSStyle.Foreground.Red)✗$($PSStyle.Reset) $args" }
+# ---- helpers (compatible with PowerShell 5.1, no $PSStyle, no Unicode) -------
+function Write-Banner {
+    Write-Host ""
+    Write-Host $args -ForegroundColor Cyan
+}
+function Write-OK {
+    Write-Host "  [OK] " -NoNewline -ForegroundColor Green
+    Write-Host $args
+}
+function Write-Warn {
+    Write-Host "  [WARN] " -NoNewline -ForegroundColor Yellow
+    Write-Host $args
+}
+function Write-Fail {
+    Write-Host "  [FAIL] " -NoNewline -ForegroundColor Red
+    Write-Host $args
+}
 
 Write-Banner "=============================================="
-Write-Banner "  FARO — Windows Quick-Setup"
+Write-Banner "  FARO -- Windows Quick-Setup"
 Write-Banner "  Forensic Analysis & Reproducible Observatory"
 Write-Banner "=============================================="
 
@@ -36,10 +48,14 @@ if ($RepoRoot -and (Test-Path "$RepoRoot\pyproject.toml") -and (Test-Path "$Repo
     Write-OK "Running from existing FARO checkout: $ProjectDir"
 } else {
     $ProjectDir = "$env:USERPROFILE\faro"
-    $RepoUrl = if ($env:FARO_REPO_URL) { $env:FARO_REPO_URL } else { "https://github.com/GuilhermeQuirinoS/faro.git" }
+    if ($env:FARO_REPO_URL) {
+        $RepoUrl = $env:FARO_REPO_URL
+    } else {
+        $RepoUrl = "https://github.com/GuilhermeQuirinoS/faro.git"
+    }
     Write-Banner "Cloning FARO repository..."
     if (Test-Path $ProjectDir) {
-        Write-Warn "$ProjectDir already exists — pulling latest"
+        Write-Warn "$ProjectDir already exists -- pulling latest"
         Push-Location $ProjectDir
         try { git pull --ff-only } catch { Write-Warn "git pull failed (non-fatal)" }
         Pop-Location
@@ -52,12 +68,10 @@ Set-Location $ProjectDir
 
 # ---- 2. Validate Docker Desktop ----------------------------------------------
 Write-Banner "Checking Docker..."
-$dockerVersion = $null
 try {
     $dockerVersion = docker --version 2>$null
-    $dockerOk = docker info 2>$null
+    docker info 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) {
-        # Extract version string
         $ver = ($dockerVersion -split ' ')[2] -replace ',',''
         Write-OK "Docker $ver is running"
     } else {
@@ -68,10 +82,10 @@ try {
     Write-Host ""
     Write-Host "  FARO runs inside Docker containers. You need Docker Desktop for Windows."
     Write-Host ""
-    Write-Host "  Option 1 — winget (recommended, from an elevated terminal):"
+    Write-Host "  Option 1 -- winget (recommended, from an elevated terminal):"
     Write-Host "    winget install Docker.DockerDesktop"
     Write-Host ""
-    Write-Host "  Option 2 — Manual download:"
+    Write-Host "  Option 2 -- Manual download:"
     Write-Host "    https://www.docker.com/products/docker-desktop"
     Write-Host ""
     Write-Host "  After installing:"
@@ -97,13 +111,13 @@ try {
     }
 }
 
-# docker compose
+# docker compose (v2 plugin -- included with Docker Desktop)
 try {
     docker compose version 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) {
         Write-OK "docker compose available"
     } else {
-        Write-Fail "docker compose not found — Docker Desktop includes it by default."
+        Write-Fail "docker compose not found -- Docker Desktop includes it by default."
         exit 1
     }
 } catch {
@@ -114,7 +128,6 @@ try {
 # ---- 3. Validate Python 3.11+ ------------------------------------------------
 Write-Banner "Checking Python..."
 $PythonPath = $null
-$PythonVersion = $null
 foreach ($candidate in @("python3", "python")) {
     try {
         $verOutput = & $candidate --version 2>&1
@@ -125,8 +138,7 @@ foreach ($candidate in @("python3", "python")) {
             $minor = [int]$parts[1]
             if ($major -ge 3 -and $minor -ge 11) {
                 $PythonPath = $candidate
-                $PythonVersion = $verStr
-                Write-OK "Python $PythonVersion ($candidate)"
+                Write-OK "Python $verStr ($candidate)"
                 break
             }
         }
@@ -135,17 +147,19 @@ foreach ($candidate in @("python3", "python")) {
 if (-not $PythonPath) {
     Write-Warn "Python 3.11+ required but not found."
     Write-Host ""
-    Write-Host "  Option 1 — winget (from an elevated terminal):"
+    Write-Host "  Option 1 -- winget (from an elevated terminal):"
     Write-Host "    winget install Python.Python.3.12"
     Write-Host ""
-    Write-Host "  Option 2 — Manual download:"
+    Write-Host "  Option 2 -- Manual download:"
     Write-Host "    https://www.python.org/downloads/"
     Write-Host ""
     try {
         Write-Host "  Attempting winget install..."
         winget install Python.Python.3.12 --accept-source-agreements --accept-package-agreements
         # Refresh PATH for the new Python install
-        $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+        $machinePath = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+        $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+        $env:Path = "$machinePath;$userPath"
         $PythonPath = "python"
     } catch {
         Write-Warn "Could not auto-install Python. Please install manually from https://www.python.org/downloads/"
@@ -158,30 +172,30 @@ if (-not $PythonPath) {
 Write-Banner "Configuring API keys (.env)..."
 $EnvFile = Join-Path $ProjectDir ".env"
 if (Test-Path $EnvFile) {
-    Write-Warn ".env already exists — using existing configuration"
+    Write-Warn ".env already exists -- using existing configuration"
 } else {
     Write-Host ""
     Write-Host "  The FARO agent uses two LLMs (Solver + Critic) and optional"
-    Write-Host "  threat-intelligence enrichment APIs. Every key is optional —"
+    Write-Host "  threat-intelligence enrichment APIs. Every key is optional --"
     Write-Host "  the platform degrades gracefully without them."
     Write-Host ""
     Write-Host "  Press Enter to skip any key."
     Write-Host ""
 
-    $anthropicKey = Read-Host "  ANTHROPIC_API_KEY (Claude — Solver)       "
-    $deepseekKey  = Read-Host "  DEEPSEEK_API_KEY (DeepSeek — Critic)       "
+    $anthropicKey = Read-Host "  ANTHROPIC_API_KEY (Claude -- Solver)       "
+    $deepseekKey  = Read-Host "  DEEPSEEK_API_KEY (DeepSeek -- Critic)       "
     Write-Host ""
     Write-Host "  --- IP enrichment / threat intel (all optional) ---"
-    $ipinfo     = Read-Host "  IPINFO_TOKEN (ipinfo.io — Geo/ASN)          "
-    $abuseipdb  = Read-Host "  ABUSEIPDB_KEY (abuseipdb.com — abuse score)  "
-    $greynoise  = Read-Host "  GREYNOISE_KEY (greynoise.io — scanner intel) "
-    $virustotal = Read-Host "  VT_API_KEY (virustotal.com — multi-source)   "
-    $alienvault = Read-Host "  ALIENVAULT_KEY (otx.alienvault.com — OTX)     "
-    $shodan     = Read-Host "  SHODAN_KEY (shodan.io — exposed ports)        "
+    $ipinfo     = Read-Host "  IPINFO_TOKEN (ipinfo.io -- Geo/ASN)          "
+    $abuseipdb  = Read-Host "  ABUSEIPDB_KEY (abuseipdb.com -- abuse score)  "
+    $greynoise  = Read-Host "  GREYNOISE_KEY (greynoise.io -- scanner intel) "
+    $virustotal = Read-Host "  VT_API_KEY (virustotal.com -- multi-source)   "
+    $alienvault = Read-Host "  ALIENVAULT_KEY (otx.alienvault.com -- OTX)     "
+    $shodan     = Read-Host "  SHODAN_KEY (shodan.io -- exposed ports)        "
 
     $dateStr = Get-Date -Format "yyyy-MM-dd"
     $envContent = @"
-# FARO environment — generated by quick-setup/windows/install.ps1 ($dateStr)
+# FARO environment -- generated by quick-setup/windows/install.ps1 ($dateStr)
 ANTHROPIC_API_KEY=$anthropicKey
 DEEPSEEK_API_KEY=$deepseekKey
 IPINFO_TOKEN=$ipinfo
